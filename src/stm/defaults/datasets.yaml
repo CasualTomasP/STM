@@ -1,0 +1,53 @@
+# Real market data: the symbols `stm data fetch` can download and the "real data" presets built from them.
+# To add a symbol, add a line under `symbols` (and to a preset's list). No code change is needed.
+# source: alpaca (US, SIP feed); ctrader (forex bid/ask ticks, default) or dukascopy (opt-in, personal use) for the fx pairs
+# vendor: the symbol at the source.
+
+symbols:
+  SPY:    {source: alpaca,   vendor: SPY,    session: us,    name: "S&P 500 ETF"}   # benchmark only, not tradeable
+  AAPL:   {source: alpaca, vendor: AAPL,   session: us}
+  MSFT:   {source: alpaca, vendor: MSFT,   session: us}
+  NVDA:   {source: alpaca, vendor: NVDA,   session: us}
+  GOOGL:  {source: alpaca, vendor: GOOGL,  session: us}
+  AMZN:   {source: alpaca, vendor: AMZN,   session: us}
+  META:   {source: alpaca, vendor: META,   session: us}
+  AVGO:   {source: alpaca, vendor: AVGO,   session: us}
+  TSLA:   {source: alpaca, vendor: TSLA,   session: us}
+  BRK.B:  {source: alpaca, vendor: BRK.B,  session: us}
+  JPM:    {source: alpaca, vendor: JPM,    session: us}
+  LLY:    {source: alpaca, vendor: LLY,    session: us}
+  V:      {source: alpaca, vendor: V,      session: us}
+  MA:     {source: alpaca, vendor: MA,     session: us}
+  WMT:    {source: alpaca, vendor: WMT,    session: us}
+  XOM:    {source: alpaca, vendor: XOM,    session: us}
+  ORCL:   {source: alpaca, vendor: ORCL,   session: us}
+  COST:   {source: alpaca, vendor: COST,   session: us}
+  NFLX:   {source: alpaca, vendor: NFLX,   session: us}
+  JNJ:    {source: alpaca, vendor: JNJ,    session: us}
+  HD:     {source: alpaca, vendor: HD,     session: us}
+  EURUSD: {source: ctrader, vendor: EURUSD, session: fx, name: "Euro / US dollar"}
+  GBPUSD: {source: ctrader, vendor: GBPUSD, session: fx, name: "British pound / US dollar"}
+  USDJPY: {source: ctrader, vendor: USDJPY, session: fx, name: "US dollar / Japanese yen"}
+  USDCHF: {source: ctrader, vendor: USDCHF, session: fx, name: "US dollar / Swiss franc"}
+  AUDUSD: {source: ctrader, vendor: AUDUSD, session: fx, name: "Australian dollar / US dollar"}
+  USDCAD: {source: ctrader, vendor: USDCAD, session: fx, name: "US dollar / Canadian dollar"}
+  NZDUSD: {source: ctrader, vendor: NZDUSD, session: fx, name: "New Zealand dollar / US dollar"}
+
+# class: asset class; synthetic (optional): the calibrated generator preset of that class (stm data calibrate); group: UI label.
+# One session per preset. `benchmark` becomes the INDEX symbol (the market factor); without it, ctx.index is None.
+presets:
+  real-us-stocks:
+    class: stocks
+    synthetic: us_stocks
+    group: "Stocks: US"
+    description: "20 large US stocks, SIP, regular hours; INDEX = SPY"
+    session: us
+    benchmark: SPY
+    symbols: [AAPL, MSFT, NVDA, GOOGL, AMZN, META, AVGO, TSLA, BRK.B, JPM, LLY, V, MA, WMT, XOM, ORCL, COST, NFLX, JNJ, HD]
+  real-fx-majors:
+    class: forex
+    synthetic: fx_majors
+    group: "Forex: majors"
+    description: "7 major pairs, bid/ask ticks, mid bars, one fx session (Sun 17:00 - Fri 17:00 New York); no index"
+    session: fx
+    symbols: [EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD]

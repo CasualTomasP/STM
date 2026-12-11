@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ active_tab }}{% endblock %} · StrategyTestMockUp</title>
+<link rel="icon" type="image/png" href="/static/img/icon.png">
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/app.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="frame" id="frame" data-screen="{{ screen }}">
+  <header class="app-header">
+    <nav aria-label="Main">
+      {% for key, label in tabs %}
+      <a class="tab" href="/{{ key }}"{% if label == active_tab %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <a class="mcp-pill" id="mcp-pill" href="/strategy" title="MCP connection (Claude Desktop). Click to set it up."><span class="mcp-dot"></span>MCP</a>
+    <button type="button" class="mcp-pill on" id="hints-pill" aria-pressed="true"><span class="mcp-dot"></span>Hints</button>
+  </header>
+  <div class="frame-body">
+    {% block body %}{% endblock %}
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="/static/js/fit.js"></script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/select.js"></script>
+<script src="/static/js/svgcharts.js"></script>
+<script src="/static/js/tips.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

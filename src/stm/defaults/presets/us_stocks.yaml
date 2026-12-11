@@ -1,0 +1,107 @@
+name: us_stocks
+description: Calibrated from an index + 20 stocks (10.9 years of daily bars)
+regimes:
+  bull:
+    drift: 0.2198
+    vol: 0.1314
+    mean_len: 249.5
+    min_len: 20
+    jump_intensity: 0.923
+    jump_mean: -0.0262
+    jump_sd: 0.015
+    mr_strength: 0.0
+  bear:
+    drift: -0.1416
+    vol: 0.2401
+    mean_len: 69.5
+    min_len: 15
+    jump_intensity: 1.373
+    jump_mean: -0.0292
+    jump_sd: 0.018
+    mr_strength: 0.0
+  range:
+    drift: 0.0
+    vol: 0.161
+    mean_len: 59.8
+    min_len: 15
+    jump_intensity: 0.742
+    jump_mean: -0.0141
+    jump_sd: 0.0163
+    mr_strength: 4.8
+  crash:
+    drift: -1.6804
+    vol: 0.6034
+    mean_len: 14.5
+    min_len: 3
+    jump_intensity: 9.829
+    jump_mean: -0.0313
+    jump_sd: 0.0327
+    mr_strength: 0.0
+transitions:
+  bull:
+    bear: 6.7
+    range: 2.1
+    crash: 0.2
+  bear:
+    bull: 6.8
+    range: 0.8
+    crash: 1.4
+  range:
+    bull: 2.0
+    bear: 0.8
+    crash: 0.2
+  crash:
+    bull: 0.4
+    bear: 2.0
+    range: 0.6
+start: null
+process:
+  vol_model: garch
+  garch_alpha: 0.154
+  garch_beta: 0.816
+  sv_phi: 0.97
+  sv_eta: 0.12
+  dof: 6.22
+  gap_share: 0.423
+  jumps: true
+  earnings: true
+  earnings_every: 63
+  earnings_sd: 0.0542
+  anchor_halflife: 60.0
+  factor_model: true
+  market_corr:
+  - 0.586
+  - 0.879
+  sector_corr:
+  - 0.114
+  - 0.457
+  sectors: 6
+  regime_deviation: 0.6
+  deviation_len: 40.0
+  index_vol_mult: 1.0
+  vol_mult_range:
+  - 1.19
+  - 1.859
+  drift_mult_range:
+  - 0.732
+  - 1.309
+  price_range:
+  - 13.91
+  - 130.78
+  volume_range:
+  - 3442000.0
+  - 91618000.0
+  randomize: 0.0
+  shocks: false
+  gap_shock_rate: 0.3
+  gap_shock_mean: -0.02
+  gap_shock_sd: 0.04
+  news_gap_rate: 0.5
+  news_gap_mean: -0.01
+  news_gap_sd: 0.08
+  halt_rate: 0.15
+  halt_days: 0.5
+  liquidity_crunch: true
+  crunch_factor: 0.35
+  crash_corr: 0.9
+script: []

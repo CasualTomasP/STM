@@ -1,0 +1,74 @@
+{% extends "shell.html" %}
+{% block title %}Backtest{% endblock %}
+{% block body %}
+<aside class="side">
+  <div><label class="lbl" for="mkt">Market</label><select id="mkt" class="fld"></select></div>
+  <div><label class="lbl" for="strat">Strategy</label><select id="strat" class="fld"></select></div>
+  <div><div class="ctl-head"><label class="lbl" for="pre">Param preset</label><span class="modified" id="pre-mod" hidden>modified · <button class="linkbtn" id="save-preset" type="button">save as preset</button></span></div>
+    <select id="pre" class="fld"></select></div>
+  <div class="divider"></div>
+  <div class="section-title" id="params-title">Parameters</div>
+  <div id="params" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div class="divider"></div>
+  <div class="ctl-head"><div class="section-title">Costs &amp; sizing</div><span class="modified" id="cost-mod" hidden>modified · <button class="linkbtn" id="save-profile" type="button">save to profile</button></span></div>
+  <div class="seg-wrap" id="instr-box">
+    <div class="row seg" id="instr" role="radiogroup" aria-label="Instrument" aria-describedby="instr-sub">
+      <button class="zbtn on" type="button" role="radio" aria-checked="true" data-v="shares">Shares</button><button class="zbtn" type="button" role="radio" aria-checked="false" tabindex="-1" data-v="cfd">CFD</button>
+    </div>
+    <div class="sub" id="instr-sub" aria-live="polite">Commission per trade; full cash needed.</div>
+    <a class="linkbtn" id="cfd-link" href="/robustness/risk?group=cfd" hidden>CFD costs ›</a>
+  </div>
+  <div><label class="lbl" for="rprof">Risk profile</label><select id="rprof" class="fld"></select></div>
+  <div><label class="lbl" for="sizing">Sizing method</label><select id="sizing" class="fld">
+    <option value="fixed_fractional">Fixed fractional</option><option value="volatility_target">Volatility target</option>
+    <option value="fixed_notional">Fixed notional</option><option value="fractional_kelly">Fractional Kelly</option></select></div>
+  <div><div class="ctl-head"><label class="lbl" for="risk">Risk per trade %</label><span class="num val" id="risk-v"></span></div>
+    <input id="risk" type="range" class="rng" min="0.25" max="3" step="0.25"></div>
+  <div><div class="ctl-head"><label class="lbl" for="comm">Commission %</label><span class="num val" id="comm-v"></span></div>
+    <input id="comm" type="range" class="rng" min="0" max="0.5" step="0.01"></div>
+  <div><div class="ctl-head"><label class="lbl" for="slip">Slippage bps</label><span class="num val" id="slip-v"></span></div>
+    <input id="slip" type="range" class="rng" min="0" max="30" step="1"></div>
+  <label class="chk" for="intrabar" title="Decide on the forming bar, sub-bar by sub-bar (as a live bot does)"><input id="intrabar" type="checkbox">Intrabar decisions (forming bar)</label>
+  <div class="sub" id="tick-reason" aria-live="polite" hidden></div>
+  <div id="dmode-box" hidden><label class="lbl" for="dmode">Decision mode</label><select id="dmode" class="fld"><option value="per_second">per_second</option><option value="fast">fast</option></select>
+    <div class="sub">fast = every price change. Differs only on dates with tick data.</div></div>
+  <label class="chk" for="live"><input id="live" type="checkbox" checked>Live re-run on change</label>
+  <div style="display:flex;gap:8px"><button class="btn" type="button" id="run" style="flex-grow:1">Run</button><button class="btn2" type="button" id="pin" style="height:36px">Pin</button></div>
+  <div class="sub" id="run-info"></div>
+</aside>
+<main class="main" id="results">
+  <div class="kpis" id="kpis"></div>
+  <div class="risk-strip" id="riskstrip"><span class="muted">Run a backtest to see results.</span></div>
+  <section class="card" id="ft-card" hidden>
+    <div class="between"><div class="section-title">Fine-tune last 5 days</div><button class="btn2" type="button" id="ft-close" style="height:36px;padding:0 14px;font-size:13px">Close</button></div>
+    <div class="sub">Replays real trades tick by tick. Needs downloaded trades for the result's symbols.</div>
+    <div id="ft-info" class="sub" aria-live="polite"></div>
+    <div id="ft-start-row" style="display:flex;gap:8px"><button class="btn" type="button" id="ft-start" style="width:auto;padding:0 18px">Start</button></div>
+    <div id="ft-prog" hidden><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Fine-tune progress"><div></div></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="sub" id="ft-msg" aria-live="polite"></span><button class="btn2" type="button" id="ft-cancel" style="height:32px;padding:0 12px;font-size:13px">Cancel</button></div></div>
+    <div id="ft-err" class="sub" style="color:#f87171" hidden></div>
+    <div id="ft-result" hidden>
+      <div id="ft-charts"></div>
+      <div class="legend"><span><span class="sq" style="background:none;border:1.5px solid #a1a1aa;border-radius:50%"></span>Bar-level entry</span><span><span class="sq" style="background:#60a5fa"></span>Fine-tuned entry</span><span><span class="sq" style="background:#ececf0"></span>Fine-tuned exit</span></div>
+      <div class="scroll-x" style="max-height:200px;overflow-y:auto"><table><thead><tr><th>Entry</th><th>Symbol</th><th>Price (bar-level)</th><th>R</th><th>P&amp;L</th><th></th></tr></thead><tbody id="ft-rows"></tbody></table></div>
+      <div style="display:flex;gap:8px"><a class="btn2" id="ft-csv" style="height:36px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;text-decoration:none">Download trades (CSV)</a>
+        <a class="btn2" id="ft-html" target="_blank" style="height:36px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;text-decoration:none">Download chart (HTML)</a>
+        <button class="btn2" type="button" id="ft-again" style="height:36px;padding:0 14px;font-size:13px">Run again</button></div>
+    </div>
+  </section>
+  <section class="card grow" id="eq-card">
+    <div class="between"><div class="section-title">Equity</div>
+      <div class="legend"><span id="ft-wrap" title="Run a backtest first"><button class="btn2" type="button" id="ft-open" style="height:32px;padding:0 12px;font-size:13px" disabled>Fine-tune last 5 days</button></span><span><span class="line-sw" style="background:#60a5fa"></span>Strategy</span><span><span class="line-sw" style="background:#71717a"></span>Buy &amp; hold</span><span id="pin-legend" hidden><span class="line-sw" style="background:#a78bfa"></span>Pinned</span></div></div>
+    <div id="equity"></div>
+    <div class="strips"><span id="true-lbl">Index regime</span><div id="true-strip"></div></div>
+    <div class="legend"><span title="Staircase up (higher highs, higher lows); close above a rising 200-day SMA"><span class="sq" style="background:#3b82f6"></span>Bull</span><span title="Sideways: ADX below 20, 50- and 200-day SMAs flat and tangled"><span class="sq" style="background:#71717a"></span>Range</span><span title="20 % or more below the recent peak; death cross (50-day SMA below the 200-day), both falling"><span class="sq" style="background:#f59e0b"></span>Bear</span><span title="Near-vertical plunge with a red volume spike and RSI below 30"><span class="sq" style="background:#ef4444"></span>Crash</span></div>
+  </section>
+  <div id="bottom" style="display:grid;grid-template-columns:3fr 2fr;gap:14px">
+    <section class="card"><div class="between"><div class="section-title">Trades</div><span class="sub" id="trades-n"></span></div>
+      <div class="scroll-x" style="max-height:260px;overflow-y:auto"><table><thead><tr><th>Entry</th><th>Symbol</th><th>R</th><th>P&amp;L</th><th>MAE R</th><th>MFE R</th><th>Exit reason</th></tr></thead><tbody id="trades"></tbody></table></div></section>
+    <section class="card"><div class="section-title">Trades by stock regime</div>
+      <div class="scroll-x"><table><thead><tr><th>Regime</th><th>Trades</th><th>Avg R</th></tr></thead><tbody id="byregime"></tbody></table></div></section>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/backtest.js"></script>{% endblock %}

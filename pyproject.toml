@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stm"
+version = "1.5.0"
+description = "StrategyTestMockUp: test trading strategies on generated markets"
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12",
+    "tomli-w>=1.0",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "jinja2>=3.1",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "mcp>=2",
+    "protobuf>=5",
+]
+
+[project.optional-dependencies]
+ui = [
+    "pywebview>=5.0",
+    "pystray>=0.19",
+    "pillow>=10.0",
+]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+    "pyinstaller>=6.0",
+]
+
+[project.scripts]
+stm = "stm.workspace.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+stm = ["defaults/*.toml", "defaults/presets/*.yaml", "defaults/*.yaml", "analytics/templates/*.j2", "ui/templates/*.html", "ui/static/*/*", "ui/static/*", "workspace/runtime/*", "marketdata/ctrader/NOTICE.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m \"not network\""
+markers = ["network: needs the real Alpaca API (keys in the environment); run with -m network"]

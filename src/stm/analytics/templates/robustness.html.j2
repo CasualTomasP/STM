@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ s.meta.id or "Robustness" }} · {{ s.meta.strategy }}</title>
+<style>
+:root{--bg:#0f0f12;--surface:#17171c;--border:#2a2a31;--text:#ececf0;--muted:#a1a1aa;--accent:#60a5fa;--pos:#4ade80;--neg:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:20px 20px 60px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:19px;font-weight:600}
+h2{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1f1f25}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.Pass{color:var(--pos)}.Watch{color:var(--warn)}.Fail{color:var(--neg)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.dot.Pass{background:var(--pos)}.dot.Watch{background:var(--warn)}.dot.Fail{background:var(--neg)}
+.banner{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
+.banner .v{font-size:22px;font-weight:600}
+.v.Robust{color:var(--pos)}.v.Promising{color:var(--warn)}.v.Rejected{color:var(--neg)}
+.xticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px}
+.scroll{overflow:auto;max-height:420px}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<div>
+  <h1>Robustness · {{ s.meta.strategy }}</h1>
+  <div class="muted">{{ s.meta.id }} · {{ s.meta.created }} · risk {{ s.meta.profile }} · development market {{ s.meta.dev_market.market_id or s.meta.dev_market.preset ~ " · seed " ~ s.meta.dev_market.seed }} · test markets: {{ s.meta.spec.preset }}, {{ s.meta.spec.symbols }} symbols, {{ s.meta.spec.years }} y · {{ s.meta.backtests }} backtests in {{ s.meta.seconds|num(0) }} s · {{ s.meta.attempts_total }} attempts so far for this strategy</div>
+</div>
+
+<div class="banner">
+  <span class="v {{ s.verdict.verdict }}">{{ s.verdict.verdict }}</span>
+  <span>{{ s.verdict.reason }}</span>
+  <span class="muted" style="margin-left:auto"><span class="Pass">{{ s.verdict.pass }} pass</span> · <span class="Watch">{{ s.verdict.watch }} watch</span> · <span class="Fail">{{ s.verdict.fail }} fail</span></span>
+</div>
+
+<section class="card"><h2>Scorecard</h2><table>
+  <thead><tr><th>Test</th><th>Result</th><th>Status</th><th class="n">Time</th></tr></thead>
+  {% for r in s.results %}<tr><td>{{ r.name }}</td><td>{{ r.result }}</td><td class="{{ r.status }}"><span class="dot {{ r.status }}"></span>{{ r.status }}</td><td class="n muted">{{ r.seconds|num(1) }} s</td></tr>{% endfor %}
+</table></section>
+
+{% if s.base and s.base.return_pct is defined %}<section class="card"><h2>Development market run</h2>
+  <div class="muted">return {{ s.base.return_pct|num(1) }} % · CAGR {{ s.base.cagr_pct|num(1) }} % · max DD {{ s.base.max_dd_pct|num(1) }} % · Sharpe {{ s.base.sharpe|num }} · Calmar {{ s.base.calmar|num }} · {{ s.base.trades }} trades</div>
+</section>{% endif %}
+
+{% set mv = by_key.get("multiverse") %}{% if mv and mv.details.percentiles %}
+<section class="card"><h2>Multiverse · {{ mv.details.ok }} markets</h2>
+<div class="grid2"><table><thead><tr><th>Metric</th><th class="n">5 %</th><th class="n">50 %</th><th class="n">95 %</th></tr></thead>
+  {% for k, label in [("cagr_pct","CAGR %"),("max_dd_pct","Max DD %"),("sharpe","Sharpe"),("calmar","Calmar"),("trades","Trades")] %}
+  {% set p = mv.details.percentiles[k] %}<tr><td>{{ label }}</td><td class="n">{{ p.p5|num(2) }}</td><td class="n">{{ p.p50|num(2) }}</td><td class="n">{{ p.p95|num(2) }}</td></tr>{% endfor %}
+</table><div>{{ charts.multiverse|safe }}</div></div></section>{% endif %}
+
+{% set nl = by_key.get("null") %}{% if nl and nl.details.returns %}
+<section class="card"><h2>Null test · random walk</h2><div class="muted">returns per market: {% for x in nl.details.returns %}{{ x|num(1) }} %{% if not loop.last %} · {% endif %}{% endfor %}</div></section>{% endif %}
+
+{% if sweep %}<section class="card"><h2>Parameter sweep · {{ sweep.metric }} by {{ sweep.a }} (rows) × {{ sweep.b }} (columns)</h2><div class="scroll"><table>
+  <thead><tr><th>{{ sweep.a }} \ {{ sweep.b }}</th>{% for b in sweep.bv %}<th class="n">{{ b }}</th>{% endfor %}</tr></thead>
+  {% for row in sweep.grid %}<tr><td>{{ sweep.av[loop.index0] }}</td>{% for v in row %}<td class="n" style="background:{{ heat(v, 1.0) }}">{{ v|num(2) }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>{% set sw = by_key.get("sweep") %}<div class="muted" style="margin-top:6px">best: {% for k, v in sw.details.best.items() %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% endfor %} · {{ sw.details.variants }} variants</div></section>
+{% elif by_key.get("sweep") and by_key.get("sweep").details.rows %}{% set sw = by_key.get("sweep") %}
+<section class="card"><h2>Parameter sweep</h2><div class="scroll"><table><thead><tr><th>Params</th><th class="n">Sharpe</th><th class="n">CAGR %</th><th class="n">Max DD %</th></tr></thead>
+  {% for x in sw.details.rows[:40] %}<tr><td>{% for k, v in x.params.items() %}{{ k }}={{ v }} {% endfor %}</td><td class="n">{{ x.sharpe|num }}</td><td class="n">{{ x.cagr_pct|num(1) }}</td><td class="n">{{ x.max_dd_pct|num(1) }}</td></tr>{% endfor %}
+</table></div></section>{% endif %}
+
+{% set wf = by_key.get("walkforward") %}{% if wf and wf.details.folds %}
+<section class="card"><h2>Walk-forward · efficiency {{ wf.details.efficiency|num(2) }}</h2><table>
+  <thead><tr><th>Fold</th><th>Chosen params</th><th class="n">In-sample %/y</th><th class="n">Out-of-sample %/y</th><th class="n">OOS max DD %</th></tr></thead>
+  {% for f in wf.details.folds %}<tr><td>{{ f.fold }}</td><td class="muted">{% for k, v in f.params.items() %}{{ k }}={{ v }} {% endfor %}</td><td class="n">{{ f.is_ann_pct|num(1) }}</td><td class="n">{{ f.oos_ann_pct|num(1) }}</td><td class="n">{{ f.oos_dd_pct|num(1) }}</td></tr>{% endfor %}
+</table></section>{% endif %}
+
+<div class="grid2">
+{% if charts.montecarlo %}<section class="card"><h2>Trade Monte Carlo · max drawdown of {{ by_key.montecarlo.details.trades }}-trade paths</h2>{{ charts.montecarlo|safe }}<div class="muted">50 % {{ by_key.montecarlo.details.p50|num(1) }} % · 95 % {{ by_key.montecarlo.details.p95|num(1) }} % · 99 % {{ by_key.montecarlo.details.p99|num(1) }} % · limit {{ by_key.montecarlo.details.limit }} %</div></section>{% endif %}
+{% if charts.costs %}<section class="card"><h2>Cost sensitivity · return by slippage</h2>{{ charts.costs|safe }}</section>{% endif %}
+{% if charts.period_split %}<section class="card"><h2>Period split · annual return</h2>{{ charts.period_split|safe }}</section>{% endif %}
+{% set st = by_key.get("stats") %}{% if st and st.details.dsr is defined %}<section class="card"><h2>Statistics</h2><table>
+  <tr><td>Annual Sharpe</td><td class="n">{{ st.details.sharpe_annual|num }}</td></tr>
+  <tr><td>Probabilistic Sharpe (vs 0)</td><td class="n">{{ st.details.psr|num }}</td></tr>
+  <tr><td>Attempts counted (all runs, sweep variants, vault openings)</td><td class="n">{{ st.details.trials }}</td></tr>
+  <tr><td>Expected best Sharpe of that many unskilled variants</td><td class="n">{{ st.details.sr_threshold_annual|num }}</td></tr>
+  <tr><td>Deflated Sharpe</td><td class="n">{{ st.details.dsr|num }}</td></tr>
+  <tr><td>t-stat of mean trade R</td><td class="n">{{ st.details.t_stat_trades|num(1) }}</td></tr>
+</table></section>{% endif %}
+</div>
+
+{% set rs = by_key.get("risk_sweep") %}{% if rs and rs.details.rows %}
+<section class="card"><h2>Risk sweep</h2><table><thead><tr><th>Profile</th><th class="n">CAGR %</th><th class="n">Max DD %</th><th class="n">95th-pct MC DD %</th><th class="n">Calmar</th><th class="n">Trades</th></tr></thead>
+  {% for x in rs.details.rows %}<tr{% if x.profile == rs.details.best %} style="background:rgba(74,222,128,.08)"{% endif %}><td>{{ x.profile }}{% if x.profile == rs.details.best %} ✓{% endif %}</td><td class="n">{{ x.cagr_pct|num(1) }}</td><td class="n">{{ x.max_dd_pct|num(1) }}</td><td class="n">{{ x.mc95_dd_pct|num(1) }}</td><td class="n">{{ x.calmar|num }}</td><td class="n">{{ x.trades }}</td></tr>{% endfor %}
+</table></section>{% endif %}
+
+{% set sc = by_key.get("scenarios") %}{% if sc and sc.details.rows %}
+<section class="card"><h2>Scenario matrix</h2><table><thead><tr><th>Preset</th><th class="n">CAGR %</th><th class="n">Max DD %</th></tr></thead>
+  {% for x in sc.details.rows %}<tr><td>{{ x.preset }}</td><td class="n" style="background:{{ heat(x.cagr_pct, 10) }}">{{ x.cagr_pct|num(1) }}</td><td class="n">{{ x.max_dd_pct|num(1) }}</td></tr>{% endfor %}
+</table></section>{% endif %}
+
+{% set ad = by_key.get("adversarial") %}{% if ad and ad.details.worst %}
+<section class="card"><h2>Adversarial search · worst realistic markets ({{ ad.details.evaluated }} tried, {{ ad.details.rejected }} unrealistic rejected)</h2>
+{% if charts.adversarial %}{{ charts.adversarial|safe }}{% endif %}
+<table><thead><tr><th>Preset (open in Market)</th><th>Market id</th><th class="n">CAGR %</th><th class="n">Max DD %</th><th class="n">Calmar</th><th>What the adversary changed</th></tr></thead>
+  {% for w in ad.details.worst %}<tr><td>{{ w.preset }}</td><td class="muted">{{ w.market_id or w.error }}</td><td class="n">{{ w.cagr_pct|num(1) }}</td><td class="n">{{ w.max_dd_pct|num(1) }}</td><td class="n">{{ w.calmar|num }}</td><td class="muted">{% if w.knobs %}{% for k, v in w.knobs.items() %}{{ k }} {{ v|num(2) }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</td></tr>{% endfor %}
+</table></section>{% endif %}
+
+{% set vl = by_key.get("vault") %}{% if vl and vl.details.markets is defined %}
+<section class="card"><h2>Holdout vault · opening {{ vl.details.openings }}</h2><div class="{{ vl.status }}">{{ vl.result }}</div></section>{% endif %}
+
+{% set nz = by_key.get("noise") %}{% if nz %}<section class="card"><h2>Noise injection</h2><div>{{ nz.result }}</div></section>{% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "shell.html" %}
+{% block title %}Risk management{% endblock %}
+{% block body %}
+<aside class="side">
+  <a href="/robustness" style="font-size:12px;text-decoration:none">← Back to Robustness</a>
+  <div class="section-title">Risk profiles</div>
+  <div class="list" id="profiles"></div>
+  <div class="row" style="gap:6px"><button class="btn2" type="button" id="new">New</button><button class="btn2" type="button" id="dup">Duplicate</button><button class="btn2" type="button" id="save">Save</button></div>
+  <div class="sub" id="hist"></div>
+</aside>
+<main class="main">
+  <div class="title-row">
+    <div class="row" style="align-items:baseline;gap:10px"><h1 class="screen" id="title">Risk management</h1><span class="num sub" id="subtitle"></span></div>
+    <div class="row"><button class="btn2" type="button" id="reset" style="height:36px">Reset to profile</button><button class="btn" type="button" id="apply">Apply &amp; run</button></div>
+  </div>
+  <div class="sub" id="pipeline">Order: circuit breakers → trade filters → size → caps → execution. Every block or shrink is logged with its reason.</div>
+  <section class="card" id="blocked-card" hidden><div class="between"><div class="section-title" id="blocked-title">Blocked trades</div><span class="sub" id="blocked-sum"></span></div>
+    <div class="scroll-x" style="max-height:220px;overflow-y:auto"><table><thead><tr><th>Time</th><th>Symbol</th><th>Signal</th><th>Action</th><th>Rule</th><th>Reason</th><th>Requested</th><th>Final</th></tr></thead><tbody id="blocked"></tbody></table></div></section>
+  <div id="groups" style="display:flex;flex-direction:column;gap:14px"></div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/risk.js"></script>{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "shell.html" %}
+{% block title %}Robustness{% endblock %}
+{% block body %}
+<aside class="side">
+  <div><label class="lbl" for="rs">Strategy</label><select id="rs" class="fld"></select></div>
+  <div class="grid2">
+    <div><label class="lbl" for="univ">Markets</label><input id="univ" class="fld num" value="20" inputmode="numeric"></div>
+    <div><label class="lbl" for="rp">Preset</label><select id="rp" class="fld"></select></div>
+  </div>
+  <a href="/robustness/risk" id="risk-link" class="btn2" style="display:flex;align-items:center;justify-content:space-between;height:36px;text-decoration:none;font-size:13px"><span>Risk management</span><span class="num" id="rules-on" style="color:var(--muted);font-size:12px">›</span></a>
+  <div class="seg-wrap" id="instr-box">
+    <div class="row seg" id="instr" role="radiogroup" aria-label="Instrument" aria-describedby="instr-sub">
+      <button class="zbtn on" type="button" role="radio" aria-checked="true" data-v="shares">Shares</button><button class="zbtn" type="button" role="radio" aria-checked="false" tabindex="-1" data-v="cfd">CFD</button>
+    </div>
+    <div class="sub" id="instr-sub" aria-live="polite">Commission per trade; full cash needed.</div>
+    <a class="linkbtn" id="cfd-link" href="/robustness/risk?group=cfd" hidden>CFD costs ›</a>
+  </div>
+  <div><label class="lbl" for="rprof">Risk profile</label><select id="rprof" class="fld"></select></div>
+  <label class="chk" for="intrabar" title="Decide on the forming bar, sub-bar by sub-bar"><input id="intrabar" type="checkbox">Intrabar decisions (forming bar)</label>
+  <div class="sub" id="tick-reason" aria-live="polite" hidden></div>
+  <div id="dmode-box" hidden><label class="lbl" for="dmode">Decision mode</label><select id="dmode" class="fld"><option value="per_second">per_second</option><option value="fast">fast</option></select>
+    <div class="sub">fast = every price change. Differs only on dates with tick data.</div></div>
+  <div class="divider"></div>
+  <div class="section-title">Tests</div>
+  <div id="tests" style="display:flex;flex-direction:column;gap:12px"></div>
+  <button class="btn" type="button" id="run">Run tests</button>
+  <div class="divider"></div>
+  <div class="section-title">Holdout vault</div>
+  <div class="sub" id="vault-info">–</div>
+  <button class="btn2" type="button" id="vault">Final verdict on vault</button>
+  <div class="sub" id="attempts"></div>
+</aside>
+<main class="main">
+  <div class="progress-box" id="prog" hidden><div class="progress"><div></div></div><span id="prog-msg"></span></div>
+  <div class="verdict" id="verdict"><div><div style="font-size:11px;color:var(--muted)">Verdict</div><div class="v" id="v">–</div></div>
+    <div class="reason" id="reason">Pick a strategy and run the tests.</div><div class="counts num" id="counts"></div></div>
+  <section class="card"><div class="between"><div class="section-title">Scorecard</div><span class="sub" id="rb-meta"></span></div>
+    <div class="scroll-x"><table><thead><tr><th>Test</th><th>Result</th><th>Status</th></tr></thead><tbody id="score"></tbody></table></div></section>
+  <section class="card" id="adv-card" hidden><div class="section-title">Adversarial search · worst realistic markets</div>
+    <div class="scroll-x"><table><thead><tr><th>Market</th><th>CAGR</th><th>Max DD</th><th></th></tr></thead><tbody id="adv"></tbody></table></div></section>
+  <section class="card" id="vault-card" hidden><div class="section-title">Holdout vault</div><div id="vault-result"></div></section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/robustness.js"></script>{% endblock %}

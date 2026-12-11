@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare {{ d.runs|map(attribute='id')|join(', ') }}</title>
+<style>
+:root{--bg:#0f0f12;--surface:#17171c;--border:#2a2a31;--text:#ececf0;--muted:#a1a1aa;--accent:#60a5fa;--pos:#4ade80;--neg:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:20px 20px 60px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:19px;font-weight:600}
+h2{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.warn{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1f1f25;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.sec{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding-top:14px}
+td.best{color:var(--pos);font-weight:600}
+td.diff{color:var(--warn)}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chart{position:relative}.axis{position:absolute;right:4px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--muted);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<div><h1>Compare {{ d.runs|length }} runs</h1>
+  <div class="muted">{{ d.created }} · {{ d.app }}{% if not d.same_market %} · <span class="warn">runs are on different markets: compare with care</span>{% endif %}</div></div>
+
+<section class="card"><h2>Runs</h2><table>
+  <thead><tr><th>Run</th><th>Strategy</th><th>Market</th><th>Period</th><th>Risk profile</th><th>Overrides</th><th>Verdict</th></tr></thead>
+  {% for r in d.runs %}<tr><td><span class="sw" style="background:{{ r.colour }}"></span>{{ r.id }}</td><td>{{ r.strategy }}</td><td>{{ r.market }}</td><td class="muted">{{ r.period }}</td><td>{{ r.profile }}</td>
+  <td class="muted">{% for k, v in r.overrides.items() %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% else %}–{% endfor %}</td><td>{{ r.verdict or "–" }}</td></tr>{% endfor %}
+</table></section>
+
+<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Equity (start = 100)</h2>
+  <div class="legend">{% for r in d.runs %}<span><span class="sw" style="background:{{ r.colour }}"></span>{{ r.id }} · {{ r.strategy }}</span>{% endfor %}</div></div>
+  {{ d.equity_svg|safe }}</section>
+<section class="card"><h2>Drawdown</h2>{{ d.dd_svg|safe }}</section>
+
+<section class="card"><h2>Side by side</h2><table>
+  <thead><tr><th></th>{% for r in d.runs %}<th class="n"><span class="sw" style="background:{{ r.colour }}"></span>{{ r.id }}</th>{% endfor %}</tr></thead>
+  {% for row in d.rows %}
+  {% if row.section %}<tr><td class="sec" colspan="{{ d.runs|length + 1 }}">{{ row.section }}</td></tr>{% endif %}
+  <tr><td>{{ row.label }}</td>{% for c in row.cells %}<td class="n{% if row.best and row.best[loop.index0] %} best{% endif %}">{{ c }}</td>{% endfor %}</tr>
+  {% endfor %}
+</table><div class="muted" style="margin-top:6px">Green = best of the compared runs (where higher / lower is clearly better).</div></section>
+
+<div class="grid2">
+  <section class="card"><h2>Parameters</h2><table>
+    <thead><tr><th>Param</th>{% for r in d.runs %}<th class="n">{{ r.id }}</th>{% endfor %}</tr></thead>
+    {% for p in d.params %}<tr><td>{{ p.name }}</td>{% for c in p.cells %}<td class="n{% if p.diff %} diff{% endif %}">{{ c }}</td>{% endfor %}</tr>{% else %}<tr><td class="muted">No parameters.</td></tr>{% endfor %}
+  </table></section>
+  <section class="card"><h2>Risk-profile differences (vs {{ d.runs[0].id }})</h2><table>
+    <thead><tr><th>Run</th><th>Setting</th><th class="n">{{ d.runs[0].id }}</th><th class="n">Value</th></tr></thead>
+    {% for x in d.profile_diff %}<tr><td>{{ x.run }}</td><td>{{ x.setting }}</td><td class="n muted">{{ x.base }}</td><td class="n diff">{{ x.value }}</td></tr>{% else %}<tr><td class="muted" colspan="4">Same risk settings.</td></tr>{% endfor %}
+  </table></section>
+</div>
+
+<div class="grid2">
+  <section class="card"><h2>Trades by stock regime (trades · avg R)</h2><table>
+    <thead><tr><th>Regime</th>{% for r in d.runs %}<th class="n">{{ r.id }}</th>{% endfor %}</tr></thead>
+    {% for g in d.by_regime %}<tr><td>{{ g.regime|capitalize }}</td>{% for c in g.cells %}<td class="n">{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table></section>
+  <section class="card"><h2>Exits by reason (trades)</h2><table>
+    <thead><tr><th>Reason</th>{% for r in d.runs %}<th class="n">{{ r.id }}</th>{% endfor %}</tr></thead>
+    {% for e in d.by_exit %}<tr><td>{{ e.reason }}</td>{% for c in e.cells %}<td class="n">{{ c }}</td>{% endfor %}</tr>{% else %}<tr><td class="muted">No trades.</td></tr>{% endfor %}
+  </table></section>
+</div>
+</main>
+</body>
+</html>

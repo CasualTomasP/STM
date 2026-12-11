@@ -1,0 +1,77 @@
+name: fx_majors
+description: "Forex majors, one 24 h session (Sun 17:00 - Fri 17:00 New York in market time): low volatility, no overnight gap, tick volume. Hand-set, not calibrated."
+regimes:
+  bull:
+    drift: 0.02
+    vol: 0.065
+    mean_len: 120
+    min_len: 20
+    jump_intensity: 0.2
+    jump_mean: -0.002
+    jump_sd: 0.004
+    mr_strength: 0.0
+  bear:
+    drift: -0.02
+    vol: 0.085
+    mean_len: 60
+    min_len: 15
+    jump_intensity: 0.5
+    jump_mean: -0.003
+    jump_sd: 0.006
+    mr_strength: 0.0
+  range:
+    drift: 0.0
+    vol: 0.06
+    mean_len: 90
+    min_len: 15
+    jump_intensity: 0.2
+    jump_mean: 0.0
+    jump_sd: 0.004
+    mr_strength: 3.0
+transitions:
+  bull:
+    range: 0.6
+    bear: 0.4
+  bear:
+    range: 0.5
+    bull: 0.5
+  range:
+    bull: 0.5
+    bear: 0.5
+start: range
+process:
+  vol_model: garch
+  garch_alpha: 0.06
+  garch_beta: 0.9
+  dof: 5.0
+  gap_share: 0.0
+  jumps: false
+  earnings: false
+  anchor_halflife: 60.0
+  factor_model: true
+  market_corr:
+  - 0.25
+  - 0.55
+  sector_corr:
+  - 0.1
+  - 0.3
+  sectors: 2
+  regime_deviation: 0.1
+  deviation_len: 30.0
+  index_vol_mult: 1.0
+  vol_mult_range:
+  - 0.85
+  - 1.3
+  drift_mult_range:
+  - 0.8
+  - 1.2
+  price_range:
+  - 0.5
+  - 160.0
+  volume_range:
+  - 5000000.0
+  - 15000000.0
+  randomize: 0.0
+  shocks: false
+  session: fx
+script: []

@@ -1,0 +1,5 @@
+# STM data and outputs (generated, large)
+market_data/
+db/markets/
+db/runs/
+exports/

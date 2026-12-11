@@ -1,0 +1,56 @@
+{% extends "shell.html" %}
+{% block title %}Strategy bench{% endblock %}
+{% block body %}
+<aside class="side">
+  <button class="btn" type="button" id="new">New strategy</button>
+  <input aria-label="Search strategies" class="fld" id="search" placeholder="Search">
+  <div class="section-title">Mine</div>
+  <div class="list" id="mine"></div>
+  <div class="section-title">Library</div>
+  <div class="list" id="library"></div>
+</aside>
+<main class="main" style="padding:16px 18px;gap:12px">
+  <div class="title-row">
+    <div class="row" style="align-items:baseline;gap:10px"><h1 class="screen" id="name">–</h1><span class="num sub" id="saved"></span></div>
+    <div class="row">
+      <button class="btn2" type="button" id="saveas" hidden>Save as</button>
+      <button class="btn2" type="button" id="validate">Validate</button>
+      <button class="btn2" type="button" id="probe">Lookahead probe</button>
+      <a id="to-backtest" href="/backtest" style="display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;font-weight:600;text-decoration:none">Backtest</a>
+    </div>
+  </div>
+  <div class="editor-col" style="flex:1;min-height:0;display:flex;flex-direction:column">
+    <div class="editor-tabs" id="tabs"></div>
+    <div class="editor" id="editor">
+      <pre class="gutter" aria-hidden="true" id="gutter">1</pre>
+      <div class="code-wrap"><pre aria-hidden="true" id="hl"></pre><textarea id="code" spellcheck="false" aria-label="Code editor" autocapitalize="off" autocomplete="off"></textarea></div>
+    </div>
+  </div>
+  <div class="console" id="console"><div class="muted">Validate checks params, constraints, warmup and code; the probe checks for lookahead.</div></div>
+</main>
+<aside class="side right" style="padding:16px 18px;gap:14px">
+  <div class="section-title">MCP connection</div>
+  <div class="row" style="font-size:13px"><span class="mcp-dot" id="mcp-dot" style="width:8px;height:8px"></span><span id="mcp-state">Not connected</span></div>
+  <div style="font-size:12px;color:var(--muted);line-height:1.5">Chat about this strategy in Claude Desktop. Claude can read and edit the code, run backtests and read results.</div>
+  <div><div class="lbl">claude_desktop_config.json</div>
+    <pre class="cfg-pre" id="cfg"></pre>
+    <div class="row" style="margin-top:8px"><button class="btn2" type="button" id="copy-cfg">Copy config</button><button class="btn2" type="button" id="restart">Restart server</button></div></div>
+  <fieldset style="margin:0;padding:0;border:0;min-width:0">
+    <legend style="display:flex;width:100%;justify-content:space-between;align-items:baseline;padding:0;margin-bottom:5px;font-size:12px;color:var(--muted)">
+      <span>Tools exposed · <span class="num" id="tool-count"></span></span><button type="button" class="linkbtn" id="read-only">Read-only</button></legend>
+    <div class="mono" id="tools" style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px"></div>
+    <div id="pending" style="margin-top:8px;font-size:12px;color:var(--warning)" hidden>Changes apply on next connection · <button type="button" class="linkbtn" id="restart2">Restart server</button></div>
+  </fieldset>
+  <div><div class="lbl">Recent activity</div><div class="activity" id="activity" style="display:flex;flex-direction:column;gap:6px"></div></div>
+  <div class="divider"></div>
+  <div class="section-title">Export strategy</div>
+  <div><label class="lbl" for="fmt">Format</label><select id="fmt" class="fld"><option value="zip">Python package (.zip), for Perun</option><option value="bundle">Strategy bundle (.stm.json)</option></select></div>
+  <div><label class="lbl" for="tfx">Bot timeframe</label><select id="tfx" class="fld" title="Bar size the bot will run on; sets periods_per_year in the manifest"><option value="">Latest run (else 1Day)</option><option>1Day</option><option>1Hour</option><option>15Min</option><option>5Min</option><option>1Min</option></select></div>
+  <div><label class="lbl" for="freeze">Freeze as</label><select id="freeze" class="fld"></select></div>
+  <label for="inclrisk" class="chk"><input id="inclrisk" type="checkbox" checked>Include risk layer &amp; sizing</label>
+  <label for="inclrep" class="chk"><input id="inclrep" type="checkbox" checked>Attach latest robustness report</label>
+  <label for="incllog" class="chk"><input id="incllog" type="checkbox">Include run log</label>
+  <button class="btn" type="button" id="export">Export</button>
+</aside>
+{% endblock %}
+{% block scripts %}<script src="/static/js/editor.js"></script><script src="/static/js/strategy.js"></script>{% endblock %}

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ run_id or "Run" }} · {{ s.meta.strategy }}</title>
+<style>
+:root{--bg:#0f0f12;--surface:#17171c;--code:#0b0b0e;--border:#2a2a31;--text:#ececf0;--muted:#a1a1aa;--accent:#60a5fa;--pos:#4ade80;--neg:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:20px 20px 60px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:19px;font-weight:600}
+h2{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.num,td.n{font-variant-numeric:tabular-nums}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.kpi{padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.kpi .l{font-size:11px;color:var(--muted)}.kpi .v{font-size:18px;font-weight:600;margin-top:2px}
+.strip{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px}
+.strip b{color:var(--text);font-weight:500}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1f1f25;white-space:nowrap}
+td.n,th.n{text-align:right}
+.scroll{overflow:auto;max-height:520px}
+.chart{position:relative}
+.axis{position:absolute;right:4px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--muted);pointer-events:none}
+.xticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.sw{width:14px;height:2px;display:inline-block}.sq{width:9px;height:9px;border-radius:2px;display:inline-block}
+.strips{display:grid;grid-template-columns:64px minmax(0,1fr);gap:5px 10px;align-items:center;font-size:11px;color:var(--muted)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 7px;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:11px}
+details summary{cursor:pointer;color:var(--accent);margin-top:6px}
+@media (max-width:800px){.grid2,.grid3{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+{% set k = s.kpi %}{% set rm = s.risk_metrics %}{% set eqm = s.equity %}{% set d = s.detailed %}{% set b = s.benchmarks %}
+<div class="head">
+  <div><h1>{{ s.meta.strategy }} <span class="muted" style="font-weight:400">· {{ s.meta.market_id }}</span></h1>
+  <div class="muted">{{ run_id }}{% if run_id %} · {% endif %}{{ s.meta.first_bar[:10] }} → {{ s.meta.last_bar[:10] }} · {{ s.meta.timeframe }} · {{ s.meta.symbols|length }} symbols · risk {{ s.meta.profile }} ({{ s.meta.profile_rules_on }} of {{ s.meta.profile_rules_total }} rules on){% if s.meta.overrides %} · modified: {% for kk, vv in s.meta.overrides.items() %}{{ kk }}={{ vv }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</div></div>
+  <div class="muted">{{ s.meta.app }} · {{ s.meta.created }}</div>
+</div>
+<div class="muted mono" style="font-size:11px">params {% for kk, vv in s.meta.params.items() %}{{ kk }}={{ vv }}{% if not loop.last %} · {% endif %}{% else %}(none){% endfor %}</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="l">Net profit</div><div class="v num {{ k.net_profit|sign }}">{{ k.net_profit|money }}</div></div>
+  <div class="kpi"><div class="l">CAGR</div><div class="v num">{{ k.cagr_pct|upct }}</div></div>
+  <div class="kpi"><div class="l">Max drawdown</div><div class="v num neg">{{ k.max_drawdown_pct|upct }}</div></div>
+  <div class="kpi"><div class="l">Sharpe</div><div class="v num">{{ k.sharpe|num }}</div></div>
+  <div class="kpi"><div class="l">Trades</div><div class="v num">{{ k.trades|num }}</div></div>
+  <div class="kpi"><div class="l">Win rate</div><div class="v num">{{ k.win_rate_pct|upct(0) }}</div></div>
+</div>
+
+<div class="strip">
+  {% if rm.shown.calmar %}<span>Calmar <b class="num">{{ rm.calmar|num }}</b></span>{% endif %}
+  {% if rm.shown.ulcer %}<span>Ulcer <b class="num">{{ rm.ulcer|num(1) }}</b></span>{% endif %}
+  {% if rm.shown.cvar95 %}<span>CVaR 95 % <b class="num">{{ rm.cvar95_pct|pct }}</b></span>{% endif %}
+  {% if rm.shown.longest_dd %}<span>Longest DD <b class="num">{{ rm.longest_dd_bars|num }} bars</b>{% if rm.longest_dd_recovery_bars is not none %} (recovery {{ rm.longest_dd_recovery_bars }}){% elif not rm.longest_dd_recovered %} (not recovered){% endif %}</span>{% endif %}
+  {% if rm.shown.max_losing_streak %}<span>Max losing streak <b class="num">{{ rm.max_losing_streak|num }}</b></span>{% endif %}
+  {% if rm.shown.risk_of_ruin %}<span>Risk of ruin <b class="num">{{ rm.risk_of_ruin_pct|upct }}</b> <span class="muted">(−{{ rm.risk_of_ruin_threshold_pct|num(0) }} %)</span></span>{% endif %}
+  {% if rm.shown.heat %}<span>Avg / max heat <b class="num">{{ rm.avg_heat_pct|num(1) }} / {{ rm.max_heat_pct|num(1) }} %</b></span>{% endif %}
+  {% if rm.shown.time_in_market %}<span>Time in market <b class="num">{{ rm.time_in_market_pct|upct(0) }}</b></span>{% endif %}
+  {% if rm.shown.mae_mfe %}<span>Avg MAE / MFE <b class="num">{{ rm.avg_mae_r|r }} / {{ rm.avg_mfe_r|r }}</b></span>{% endif %}
+  {% if rm.shown.blocked %}<span style="margin-left:auto">Blocked <b class="num">{{ rm.blocked }}</b> · shrunk <b class="num">{{ rm.shrunk }}</b></span>{% endif %}
+</div>
+
+<section class="card">
+  <div class="head"><h2>Equity</h2><div class="legend"><span><i class="sw" style="background:#60a5fa"></i>Strategy</span><span><i class="sw" style="background:#71717a"></i>Buy &amp; hold (equal weight)</span></div></div>
+  {{ charts.equity|safe }}
+  <div class="strips" style="margin-top:8px">{% if charts.true_strip %}<span>{{ charts.true_label }}</span>{{ charts.true_strip|safe }}{% endif %}</div>
+  <div class="legend" style="margin-top:6px">{% for name, col in REGIME_COLOURS.items() %}<span><i class="sq" style="background:{{ col }}"></i>{{ name|capitalize }}</span>{% endfor %}</div>
+</section>
+
+<div class="grid2">
+  <section class="card"><h2>Drawdown (underwater)</h2>{{ charts.drawdown|safe }}</section>
+  <section class="card"><h2>Exposure (gross % of equity)</h2>{{ charts.exposure|safe }}</section>
+</div>
+
+<div class="grid3">
+  <section class="card"><h2>Benchmarks</h2><table>
+    <tr><td>Strategy</td><td class="n {{ k.net_profit_pct|sign }}">{{ k.net_profit_pct|pct }}</td></tr>
+    <tr><td>Buy &amp; hold (equal weight)</td><td class="n">{{ b.buy_hold_return_pct|pct }}</td></tr>
+    <tr><td>INDEX</td><td class="n">{{ b.index_return_pct|pct }}</td></tr>
+    <tr><td>Edge vs buy &amp; hold</td><td class="n {{ b.edge_vs_buy_hold_pct|sign }}">{{ b.edge_vs_buy_hold_pct|pct }}</td></tr>
+    {% if b.random_entry %}<tr><td>Random entry (same trades, holding, risk; {{ b.random_entry.seeds }} seeds)</td><td class="n">{{ b.random_entry.return_pct|pct }} <span class="muted">± {{ b.random_entry.return_sd_pct|num(1) }}</span></td></tr>
+    <tr><td>Edge vs random entry</td><td class="n {{ b.edge_vs_random_pct|sign }}">{{ b.edge_vs_random_pct|pct }}</td></tr>{% endif %}
+  </table></section>
+  <section class="card"><h2>R distribution</h2>{{ charts.r_hist|safe }}</section>
+  <section class="card"><h2>MAE vs MFE (R)</h2>{{ charts.mae_mfe|safe }}</section>
+</div>
+
+<section class="card"><h2>Performance summary</h2><div class="scroll"><table>
+  <thead><tr><th></th><th class="n">All</th><th class="n">Long</th><th class="n">Short</th></tr></thead>
+  {% set P = s.performance %}
+  {% for key, label, f in [
+    ("net_profit","Net profit","money"),("gross_profit","Gross profit","money"),("gross_loss","Gross loss","money"),
+    ("profit_factor","Profit factor","num"),("commission_paid","Commission paid","num"),
+    ("total_trades","Total trades","num"),("winning_trades","Winning trades","num"),("losing_trades","Losing trades","num"),
+    ("percent_profitable","Percent profitable","upct"),("avg_trade","Avg trade","money"),("avg_win","Avg winning trade","money"),
+    ("avg_loss","Avg losing trade","money"),("win_loss_ratio","Ratio avg win / avg loss","num"),
+    ("largest_win","Largest winning trade","money"),("largest_loss","Largest losing trade","money"),
+    ("avg_bars","Avg # bars in trades","num"),("avg_bars_win","Avg # bars in winning trades","num"),
+    ("avg_bars_loss","Avg # bars in losing trades","num"),("max_position_value","Max position value","num"),
+    ("expectancy_r","Expectancy","r"),("median_r","Median R","r")] %}
+  <tr><td>{{ label }}</td>{% for side in ("all","long","short") %}{% set v = P[side].get(key) %}<td class="n">{% if f == "money" %}{{ v|money }}{% elif f == "upct" %}{{ v|upct }}{% elif f == "r" %}{{ v|r }}{% else %}{{ v|num }}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr><td>Max run-up</td><td class="n">{{ eqm.max_runup_abs|money }}</td><td></td><td></td></tr>
+  <tr><td>Max drawdown</td><td class="n">{{ eqm.max_drawdown_abs|money }} ({{ eqm.max_drawdown_pct|upct }}, {{ eqm.max_drawdown_bars }} bars)</td><td></td><td></td></tr>
+  <tr><td>Buy &amp; hold return</td><td class="n">{{ b.buy_hold_return_pct|pct }}</td><td></td><td></td></tr>
+  <tr><td>Sharpe / Sortino</td><td class="n">{{ eqm.sharpe|num }} / {{ eqm.sortino|num }}</td><td></td><td></td></tr>
+</table></div></section>
+
+<div class="grid2">
+  <section class="card"><h2>Detailed statistics</h2><table>
+    <tr><td>CAGR</td><td class="n">{{ d.cagr_pct|upct }}</td><td>Volatility (annual)</td><td class="n">{{ d.volatility_pct|upct }}</td></tr>
+    <tr><td>Calmar</td><td class="n">{{ d.calmar|num }}</td><td>Exposure (avg gross)</td><td class="n">{{ d.exposure_pct|upct }}</td></tr>
+    <tr><td>Time in market</td><td class="n">{{ d.time_in_market_pct|upct }}</td><td>Trades per year</td><td class="n">{{ d.trades_per_year|num(1) }}</td></tr>
+    <tr><td>Payoff (avg win / avg loss)</td><td class="n">{{ d.payoff|num }}</td><td>Expectancy</td><td class="n">{{ d.expectancy|money }} · {{ d.expectancy_r|r }}</td></tr>
+    <tr><td>Median R</td><td class="n">{{ d.median_r|r }}</td><td>Best / worst R</td><td class="n">{{ d.best_r|r }} / {{ d.worst_r|r }}</td></tr>
+    <tr><td>Longest win / loss streak</td><td class="n">{{ d.longest_win_streak|num }} / {{ d.longest_loss_streak|num }}</td><td>Fees % of gross</td><td class="n">{{ d.fees_pct_of_gross|upct }}</td></tr>
+    <tr><td>Turnover (× equity / year)</td><td class="n">{{ d.turnover_per_year|num(1) }}</td><td>Financing paid</td><td class="n">{{ d.financing_paid|num }}</td></tr>
+    {% if s.meta.config.instrument in ('cfd', 'fx') %}<tr><td>Instrument</td><td class="n">{{ s.meta.config.instrument|upper }}</td><td>Margin calls</td><td class="n">{{ d.margin_calls|num(0) }}</td></tr>{% endif %}
+    {% if s.shadow.trades %}<tr><td>Shadow shorts (short selling off)</td><td class="n">{{ s.shadow.trades }}</td><td>Shadow P&amp;L / avg R</td><td class="n">{{ s.shadow.pnl|money }} · {{ s.shadow.avg_r|r }}</td></tr>{% endif %}
+  </table></section>
+  <section class="card"><h2>Trades by stock regime</h2><table>
+    <thead><tr><th>Regime</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg R</th><th class="n">P&amp;L</th></tr></thead>
+    {% for g in d.by_true_regime %}<tr><td><i class="sq" style="background:{{ REGIME_COLOURS.get(g.key, '#3f3f46') }}"></i> {{ g.key|capitalize }}</td><td class="n">{{ g.trades }}</td><td class="n">{{ g.win_rate_pct|upct(0) }}</td><td class="n {{ g.avg_r|sign }}">{{ g.avg_r|r }}</td><td class="n {{ g.pnl|sign }}">{{ g.pnl|money }}</td></tr>{% else %}<tr><td class="muted" colspan="5">No trades.</td></tr>{% endfor %}
+  </table>
+  </section>
+</div>
+
+<section class="card"><h2>Monthly returns</h2><div class="scroll"><table>
+  <thead><tr><th>Year</th>{% for m in MONTHS %}<th class="n">{{ m }}</th>{% endfor %}<th class="n">Year</th><th class="n">B&amp;H</th></tr></thead>
+  {% for row in monthly %}<tr><td>{{ row.year }}</td>{% for v in row.months %}<td class="n" style="background:{{ heat(v) }}">{{ v|num(1) if v is not none else "" }}</td>{% endfor %}<td class="n" style="background:{{ heat(row.total, 20) }}"><b>{{ row.total|num(1) }}</b></td><td class="n muted">{{ row.bh|num(1) }}</td></tr>{% endfor %}
+</table></div></section>
+
+<div class="grid3">
+  <section class="card"><h2>Exits by reason</h2><table>
+    {% for g in d.exits_by_reason %}<tr><td>{{ g.key }}</td><td class="n">{{ g.trades }}</td><td class="n">{{ g.avg_r|r }}</td><td class="n {{ g.pnl|sign }}">{{ g.pnl|money }}</td></tr>{% else %}<tr><td class="muted">No trades.</td></tr>{% endfor %}
+  </table></section>
+  <section class="card"><h2>Top symbols</h2><table>
+    {% for g in d.top_symbols %}<tr><td>{{ g.key }}</td><td class="n">{{ g.trades }}</td><td class="n {{ g.pnl|sign }}">{{ g.pnl|money }}</td></tr>{% endfor %}
+  </table>{% if d.bottom_symbols %}<h2 style="margin-top:12px">Bottom symbols</h2><table>
+    {% for g in d.bottom_symbols %}<tr><td>{{ g.key }}</td><td class="n">{{ g.trades }}</td><td class="n {{ g.pnl|sign }}">{{ g.pnl|money }}</td></tr>{% endfor %}
+  </table>{% endif %}</section>
+  <section class="card"><h2>Risk layer</h2><table>
+    {% for rule, n in rm.blocked_by_rule.items() %}<tr><td>blocked: {{ rule }}</td><td class="n">{{ n }}</td></tr>{% endfor %}
+    {% for rule, n in rm.shrunk_by_rule.items() %}<tr><td class="muted">shrunk: {{ rule }}</td><td class="n">{{ n }}</td></tr>{% endfor %}
+    {% if not rm.blocked_by_rule and not rm.shrunk_by_rule %}<tr><td class="muted">Nothing blocked or shrunk.</td></tr>{% endif %}
+  </table>
+  {% if s.halts %}<h2 style="margin-top:12px">Halts</h2><table>{% for h in s.halts[:20] %}<tr><td class="num">{{ h.time[:16] }}</td><td>{{ h.reason }}</td></tr>{% endfor %}</table>{% if s.halts|length > 20 %}<div class="muted">… {{ s.halts|length - 20 }} more</div>{% endif %}{% endif %}
+  </section>
+</div>
+
+<section class="card"><h2>Trades ({{ n_trades }}{% if n_trades > 500 %}, first 500 shown{% endif %})</h2><div class="scroll"><table>
+  <thead><tr><th>Entry</th><th>Exit</th><th>Symbol</th><th>Side</th><th class="n">Qty</th><th class="n">Entry px</th><th class="n">Exit px</th><th class="n">R</th><th class="n">P&amp;L</th><th class="n">MAE R</th><th class="n">MFE R</th><th class="n">Bars</th><th>Exit reason</th><th>Tag</th><th>Stock regime</th></tr></thead>
+  {% for t in trades %}<tr><td class="num">{{ t.entry_time }}</td><td class="num">{{ t.exit_time }}</td><td>{{ t.symbol }}</td><td>{{ t.side }}</td><td class="n">{{ t.qty|num(0) }}</td><td class="n">{{ t.entry_price|num }}</td><td class="n">{{ t.exit_price|num }}</td><td class="n {{ t.r|sign }}">{{ t.r|r }}</td><td class="n {{ t.pnl|sign }}">{{ t.pnl|money }}</td><td class="n muted">{{ t.mae_r|num(1) }}</td><td class="n muted">{{ t.mfe_r|num(1) }}</td><td class="n">{{ t.bars_held }}</td><td class="muted">{{ t.exit_reason }}</td><td class="muted">{{ t.tag }}</td><td>{{ t.true_regime or "" }}</td></tr>{% endfor %}
+</table></div></section>
+
+{% if risk_log %}<section class="card"><h2>Blocked / shrunk trade log ({{ n_risk_log }}{% if n_risk_log > 300 %}, first 300 shown{% endif %})</h2><div class="scroll"><table>
+  <thead><tr><th>Time</th><th>Symbol</th><th>Signal</th><th>Action</th><th>Rule</th><th>Reason</th><th class="n">Requested</th><th class="n">Final</th></tr></thead>
+  {% for x in risk_log %}<tr><td class="num">{{ x.time }}</td><td>{{ x.symbol }}</td><td>{{ x.signal }}</td><td class="{{ 'neg' if x.action == 'blocked' else 'warn' }}">{{ x.action }}</td><td>{{ x.rule }}</td><td class="muted">{{ x.reason }}</td><td class="n">{{ x.requested_qty|num(0) }}</td><td class="n">{{ x.final_qty|num(0) }}</td></tr>{% endfor %}
+</table></div></section>{% endif %}
+
+{% if s.market %}<section class="card"><h2>Market</h2>
+  <div class="muted">{{ s.market.id }} · preset {{ s.market.preset }} · seed {{ s.market.seed }} · {{ s.market.symbols }} symbols · {{ s.market.years }} y · {{ s.market.timeframe }} · {{ s.market.generator }}</div>
+  <div class="grid2" style="margin-top:10px">
+  <table><thead><tr><th>Regime</th><th class="n">Share</th><th class="n">Mean length</th></tr></thead>
+    {% for r in regime_rows %}<tr><td><i class="sq" style="background:{{ REGIME_COLOURS.get(r.name, '#c084fc') }}"></i> {{ 'High volatility' if r.name == 'high_vol' else r.name|capitalize }}</td><td class="n">{{ (r.share * 100)|num(0) }} %</td><td class="n">{{ r.length|num(0) }} {{ r.unit }}</td></tr>{% endfor %}
+  </table>
+  {% if s.market.index_realism %}<table><thead><tr><th>INDEX realism check</th><th class="n">Value</th><th>Target</th><th>Status</th></tr></thead>
+    {% for c in s.market.index_realism.checks %}<tr><td>{{ c.name }}</td><td class="n">{{ c.value|num }}</td><td class="muted">{{ c.target }}</td><td class="{{ {'Pass':'pos','Watch':'warn','Fail':'neg'}[c.status] }}">{{ c.status }}</td></tr>{% endfor %}
+  </table>{% endif %}
+  </div>
+</section>{% endif %}
+
+<section class="card"><h2>Risk profile {{ profile.label }}</h2>
+  <details><summary>{{ profile.rules_on }} of {{ profile.rules_total }} rules on — show all</summary><table style="margin-top:8px">
+  {% for key, vals in profile.rules.items() %}<tr><td class="{{ '' if vals.on or key == 'sizing_method' else 'muted' }}">{{ key }}</td><td class="mono muted">{% for n, v in vals.items() %}{{ n }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
+  </table></details>
+  {% if s.meta.notes %}<div style="margin-top:10px">{% for n in s.meta.notes %}<div class="warn">note: {{ n }}</div>{% endfor %}</div>{% endif %}
+</section>
+</main>
+</body>
+</html>

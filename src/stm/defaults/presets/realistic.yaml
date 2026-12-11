@@ -1,0 +1,111 @@
+# Default preset: US large-cap calibration with a less bull-heavy regime mix,
+# per-seed personality (randomize) and shock injection.
+name: realistic
+description: Default. Calibrated to real US large caps (SPY + 50 stocks, 2016-2026);
+  every seed draws its own market personality and random shocks (gaps, halts, liquidity
+  crunches, crash correlation).
+regimes:
+  bull:
+    drift: 0.21
+    vol: 0.1315
+    mean_len: 251.4
+    min_len: 20
+    jump_intensity: 0.925
+    jump_mean: -0.0262
+    jump_sd: 0.015
+    mr_strength: 0.0
+  bear:
+    drift: -0.1477
+    vol: 0.2417
+    mean_len: 67.2
+    min_len: 15
+    jump_intensity: 1.375
+    jump_mean: -0.0292
+    jump_sd: 0.018
+    mr_strength: 0.0
+  range:
+    drift: 0.0
+    vol: 0.1553
+    mean_len: 59.8
+    min_len: 15
+    jump_intensity: 0.743
+    jump_mean: -0.0141
+    jump_sd: 0.0163
+    mr_strength: 4.8
+  crash:
+    drift: -1.6678
+    vol: 0.6027
+    mean_len: 14.5
+    min_len: 3
+    jump_intensity: 9.83
+    jump_mean: -0.0313
+    jump_sd: 0.0327
+    mr_strength: 0.0
+transitions:
+  bull:
+    bear: 6.7
+    range: 2.1
+    crash: 0.2
+  bear:
+    bull: 6.8
+    range: 0.8
+    crash: 1.4
+  range:
+    bull: 2.0
+    bear: 0.8
+    crash: 0.2
+  crash:
+    bull: 0.4
+    bear: 2.0
+    range: 0.6
+start: null
+process:
+  vol_model: garch
+  garch_alpha: 0.149
+  garch_beta: 0.801
+  sv_phi: 0.97
+  sv_eta: 0.12
+  dof: 6.22
+  gap_share: 0.426
+  jumps: true
+  earnings: true
+  earnings_every: 63
+  earnings_sd: 0.0552
+  anchor_halflife: 60.0
+  factor_model: true
+  market_corr:
+  - 0.475
+  - 0.835
+  sector_corr:
+  - 0.141
+  - 0.499
+  sectors: 6
+  regime_deviation: 0.6
+  deviation_len: 40.0
+  index_vol_mult: 1.0
+  vol_mult_range:
+  - 1.235
+  - 2.002
+  drift_mult_range:
+  - 0.708
+  - 1.455
+  price_range:
+  - 11.0
+  - 131.02
+  volume_range:
+  - 3241000.0
+  - 52683000.0
+  randomize: 1.0
+  shocks: true
+  gap_shock_rate: 0.3
+  gap_shock_mean: -0.02
+  gap_shock_sd: 0.04
+  news_gap_rate: 0.5
+  news_gap_mean: -0.01
+  news_gap_sd: 0.08
+  halt_rate: 0.15
+  halt_days: 0.5
+  liquidity_crunch: true
+  crunch_factor: 0.35
+  crash_corr: 0.9
+script: []

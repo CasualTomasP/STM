@@ -1,0 +1,19 @@
+{% extends "shell.html" %}
+{% block title %}Runs{% endblock %}
+{% block body %}
+<main class="main" style="min-height:0">
+  <div style="display:flex;gap:10px;align-items:flex-end">
+    <div style="width:320px"><label class="lbl" for="q">Filter</label><input id="q" class="fld" placeholder="Strategy, market or note"></div>
+    <div style="flex:1"></div>
+    <button class="btn2" type="button" id="export-log" style="height:36px">Export log (CSV)</button>
+    <button class="btn2" type="button" id="export-run" style="height:36px">Export run</button>
+    <button class="btn2" type="button" id="open" style="height:36px">Open report</button>
+    <button class="btn2 neg-text" type="button" id="delete" style="height:36px" hidden>Delete 0</button>
+    <button class="btn" type="button" id="compare">Compare 0 selected</button>
+  </div>
+  <section class="card" style="padding:8px;min-height:0"><div class="scroll-x scroll-y" id="scr" style="max-height:600px"><table id="tbl" aria-label="Runs">
+    <thead><tr><th><span style="position:absolute;left:-9999px">Select</span></th><th>Run</th><th>Strategy</th><th>Market</th><th>CAGR</th><th>Max DD</th><th>Sharpe</th><th>Trades</th><th>Verdict</th><th>Export</th></tr></thead>
+    <tbody id="rows"></tbody></table></div></section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/runs.js"></script>{% endblock %}
