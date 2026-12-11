@@ -7,6 +7,6 @@ dist/
 db/
 market_data/
 exports/
-stm.toml
+/stm.toml
 
 /docs/

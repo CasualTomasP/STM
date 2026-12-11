@@ -1,0 +1,30 @@
+# StrategyTestMockUp configuration
+# Paths are relative to the folder holding this file (the app folder).
+
+[account]
+starting_capital = 10000.0
+currency = "USD"
+
+[api]
+host = "127.0.0.1"
+port = 8765
+
+[paths]
+db = "db"            # file-based data store: markets, runs, strategies, risk_profiles, logs
+exports = "exports"  # market/ (CSV), strategy/ (.stm.json, .zip), runs/
+market_data = "market_data"  # downloaded real market data (stm data fetch); never redistributed
+
+[mcp]
+# Tools exposed to Claude. Read once when `stm mcp serve` starts:
+# changes apply on the next connection.
+enabled_tools = [
+    "read_strategy",
+    "edit_strategy",
+    "run_backtest",
+    "get_results",
+    "list_markets",
+    "get_risk_profile",
+    "set_risk_profile",
+    "list_risk_profiles",
+    "get_blocked_trades",
+]
