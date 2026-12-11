@@ -167,6 +167,10 @@ def main() -> None:
         if focus_running(home):
             return
         run(home)
+        for s in (sys.stdout, sys.stderr):
+            if s:
+                s.flush()
+        os._exit(0)  # pystray's non-daemon tray threads can block interpreter shutdown
     except Exception as exc:
         traceback.print_exc()
         message_box(f"{TITLE} could not start:\n\n{type(exc).__name__}: {exc}\n\nDetails: db\\app.log")
