@@ -7,6 +7,9 @@ dist/
 db/
 market_data/
 exports/
+<<<<<<< HEAD
 /stm.toml
 
+=======
+>>>>>>> e6b1cae14ba4ac67708a5be89f2385d541249708
 /docs/
