@@ -97,7 +97,8 @@ def gui_lifecycle(home: Path) -> None:
         except subprocess.TimeoutExpired:
             second.kill()
             code = None
-        check("second launch focuses the running app and exits", code == 0 and _alive(p.pid), f"exit {code}")
+        focused = code == 0 and _alive(p.pid)
+        check("second launch focuses the running app and exits", focused, f"exit {code}")
         _ps(f"(Get-Process -Id {p.pid}).CloseMainWindow() | Out-Null")
         try:
             p.wait(20)
@@ -105,6 +106,9 @@ def gui_lifecycle(home: Path) -> None:
         except subprocess.TimeoutExpired:
             closed = False
         check("closing the window quits the app", closed and not af.exists())
+        if not (focused and closed and not af.exists()) and log.is_file():
+            print("  --- db/app.log (tail) ---")
+            print("\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-30:]))
     finally:
         if p.poll() is None:
             p.kill()

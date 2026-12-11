@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
@@ -40,7 +41,8 @@ async def app_show(s: AppState = Depends(state)):
     """Bring the app window to the front (a second launch of the app calls this, then exits)."""
     if s.show_window is None:
         raise HTTPException(409, "this server has no app window")
-    s.show_window()
+    # the window calls block on the UI thread (slow on CI); answer now so the caller's short timeout holds
+    threading.Thread(target=s.show_window, daemon=True).start()
     return {"shown": True}
 
 
