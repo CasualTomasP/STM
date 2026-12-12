@@ -9,3 +9,4 @@ market_data/
 exports/
 /stm.toml
 /docs/
+tests/
