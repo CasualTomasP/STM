@@ -584,14 +584,14 @@ def dump_template(strategy_id: str) -> str:
 version: "0.1"
 description: "EMA cross with an RSI filter, trend gate and ATR stop / trail."
 params:
-  fast:     {{type: int,   default: 20, min: 5,  max: 50,  step: 1, label: "Fast EMA"}}
-  slow:     {{type: int,   default: 50, min: 20, max: 200, step: 5, label: "Slow EMA"}}
-  rsi_len:  {{type: int,   default: 14, min: 2,  max: 30,  label: "RSI length"}}
-  rsi_max:  {{type: float, default: 70, min: 50, max: 90,  step: 0.5, label: "RSI max for entries"}}
-  atr_len:  {{type: int,   default: 14, min: 5,  max: 50,  label: "ATR length"}}
-  atr_mult: {{type: float, default: 2.0, min: 0.5, max: 5.0, step: 0.25, label: "ATR stop ×"}}
-  trail_mult: {{type: float, default: 3.0, min: 1.0, max: 8.0, step: 0.5, label: "ATR trail ×"}}
-  gate_len: {{type: int,   default: 200, min: 50, max: 300, step: 10, label: "Trend gate SMA"}}
+  fast:     {{type: int,   default: 20, min: 5,  max: 50,  step: 1, label: "Fast EMA", help: "Bars in the fast EMA. Lower reacts sooner but gives more false crosses."}}
+  slow:     {{type: int,   default: 50, min: 20, max: 200, step: 5, label: "Slow EMA", help: "Bars in the slow EMA. Must stay above fast; a cross of fast over slow is the entry."}}
+  rsi_len:  {{type: int,   default: 14, min: 2,  max: 30,  label: "RSI length", help: "Bars in the RSI entry filter. Shorter makes RSI swing more, so the filter blocks more entries at random."}}
+  rsi_max:  {{type: float, default: 70, min: 50, max: 90,  step: 0.5, label: "RSI max for entries", help: "Skip entries when RSI is above this. Lower avoids buying stretched prices but misses strong moves."}}
+  atr_len:  {{type: int,   default: 14, min: 5,  max: 50,  label: "ATR length", help: "Bars in the ATR that measures typical range for the stop and trail. Shorter follows volatility quickly; longer is smoother."}}
+  atr_mult: {{type: float, default: 2.0, min: 0.5, max: 5.0, step: 0.25, label: "ATR stop ×", help: "Stop distance in ATRs below entry. Larger gives the trade more room but risks more per share."}}
+  trail_mult: {{type: float, default: 3.0, min: 1.0, max: 8.0, step: 0.5, label: "ATR trail ×", help: "Trailing stop distance in ATRs below the highest close. Larger lets winners run but gives back more; smaller locks profit sooner."}}
+  gate_len: {{type: int,   default: 200, min: 50, max: 300, step: 10, label: "Trend gate SMA", help: "Buy only while price is above this many bars of average, so trades follow the trend. Longer is a stricter filter; shorter allows more trades."}}
 constraints: ["fast < slow"]
 entry_long: "crosses_above(ema(close, fast), ema(close, slow)) and rsi(rsi_len) < rsi_max"
 exit_long:  "crosses_below(ema(close, fast), ema(close, slow))"

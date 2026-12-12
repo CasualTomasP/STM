@@ -379,14 +379,11 @@ def build_market(store_, preset_name: str, timeframe: str = "1Day", day: str | N
         f = frames[bench if key == INDEX_SYMBOL else key]
         df = pd.DataFrame({"timestamp": ts.to_numpy(), **{c: f[c].to_numpy(float) for c in _COLS}})
         bars[key] = df
-        lab = np.full(len(df), "range", dtype=object) if forex else mlabels.label_bars(df)    # forex: no regime labels
+        lab, quality = mlabels.symbol_quality(df, forex, float(sess.days_per_year))    # forex: all range
         regs[key] = pd.DataFrame({"timestamp": df["timestamp"],
                                   "regime": pd.Categorical(lab, categories=list(mlabels.TRUE_REGIMES)),
                                   "state": pd.Categorical(lab, categories=["bull", "bear", "range", "crash"])})
-        daily = mlabels.daily_closes(df["timestamp"], df["close"])[1] if bpd > 1 and day is None else df["close"].to_numpy()
-        per[key] = {"first_close": float(df["close"].iloc[0]), "last_close": float(df["close"].iloc[-1]),
-                    "realism": stylized.realism_checks(daily, bpy if day else float(sess.days_per_year)),
-                    "regimes": mlabels.summary(df["timestamp"], lab)}
+        per[key] = {"first_close": float(df["close"].iloc[0]), "last_close": float(df["close"].iloc[-1]), **quality}
         if key == INDEX_SYMBOL:
             per[key]["role"] = "market factor"
         else:

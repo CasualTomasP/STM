@@ -103,7 +103,8 @@ def test_window_candles_cover_their_bars_exactly():
         assert c["o"] == part["open"].iloc[0] and c["c"] == part["close"].iloc[-1]
         assert c["h"] == part["high"].max() and c["l"] == part["low"].min()
         assert c["g"] in ("bull", "bear", "range", "crash")
-    assert cand[-1]["ma50"] is not None and cand[0]["ma200"] is None or cand[0]["a"] >= 199
+    assert cand[-1]["ma_fast"] is not None and cand[0]["ma_slow"] is None or cand[0]["a"] >= 199
+    assert w["ma_info"] == {"fast": 50, "slow": 200, "unit": "d"}
 
 
 def test_candle_regime_shows_a_crash_inside_it():

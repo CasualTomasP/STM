@@ -12,7 +12,9 @@ from stm.strategies.signals import Add, Close, Long, Short, UpdateStop
 class MomentumCross(Simple):
     id, version, family = "momentum", "1.0", "momentum"
     description = "Momentum Strategy: long when n-bar momentum crosses above zero, exit / short when it crosses below zero."
-    params = [Int("length", 12, min=2, max=100), *stop_params(3.0)]
+    params = [Int("length", 12, min=2, max=100,
+                  help="Bars over which momentum (price change) is measured. Shorter flips sign more often with more trades and whipsaws; longer follows slower trends."),
+              *stop_params(3.0)]
 
     def on_bar(self, ctx):
         m = ctx.momentum(self.length)
@@ -25,9 +27,13 @@ class Tsmom(Simple):
     id, version, family = "tsmom_12_1", "1.0", "momentum"
     description = ("Time-series momentum 12-1 (Moskowitz, Ooi & Pedersen 2012): monthly, long if the 12-month return "
                    "skipping the last month is positive, else flat (or short). Equal weight per symbol.")
-    params = [Int("lookback", 252, min=60, max=504, label="Lookback bars"), Int("skip", 21, min=0, max=63),
-              Float("weight_pct", 0.0, min=0.0, max=100.0, label="Weight % (0 = 100 / symbols)"),
-              Bool("allow_short", False, label="Short when momentum is negative")]
+    params = [Int("lookback", 252, min=60, max=504, label="Lookback bars",
+                  help="Bars of past return used to judge the trend (252 is about a year). Longer follows slow, durable trends; shorter reacts sooner but is noisier."),
+              Int("skip", 21, min=0, max=63, help="Most recent bars left out of the return, to avoid the short-term reversal after a big month. 0 uses everything; higher ignores more recent moves."),
+              Float("weight_pct", 0.0, min=0.0, max=100.0, label="Weight % (0 = 100 / symbols)",
+                    help="Share of equity held per symbol when the trend is up. 0 splits equity equally across symbols; a fixed value leaves cash idle or levers up."),
+              Bool("allow_short", False, label="Short when momentum is negative",
+                   help="On: go short when the past return is negative (profits in downtrends, but losses are unlimited and shorts cost to hold). Off: just go flat.")]
 
     def on_bar(self, ctx):
         if not ctx.is_new_month or ctx.bar_index < self.lookback:
@@ -44,10 +50,13 @@ class ScaledTsmom(Simple):
     id, version, family = "scaled_tsmom", "1.0", "momentum"
     description = ("Scaled TSMOM (Garg, Goulding, Harvey, Mazzoleni): position proportional to trend strength / "
                    "volatility instead of all-in; less whipsaw at turning points. Monthly.")
-    params = [Int("lookback", 252, min=60, max=504), Int("skip", 21, min=0, max=63),
-              Float("target_vol", 15.0, min=2.0, max=60.0, label="Target vol % (annual)"),
-              Float("full_signal", 1.0, min=0.2, max=3.0, label="Return / vol giving a full position"),
-              Bool("allow_short", False)]
+    params = [Int("lookback", 252, min=60, max=504, help="Bars of past return used to judge trend strength (252 is about a year). Longer follows slower trends; shorter reacts sooner but is noisier."),
+              Int("skip", 21, min=0, max=63, help="Most recent bars left out of the return. 0 uses everything; higher ignores recent moves to avoid short-term reversals."),
+              Float("target_vol", 15.0, min=2.0, max=60.0, label="Target vol % (annual)",
+                    help="Annual volatility the position aims for. Higher takes bigger positions (more profit and drawdown); lower sizes down, especially in wild markets."),
+              Float("full_signal", 1.0, min=0.2, max=3.0, label="Return / vol giving a full position",
+                    help="Trend strength (return per unit of volatility) needed for a full position. Lower reaches full size on weak trends; higher keeps positions small until the trend is clear."),
+              Bool("allow_short", False, help="On: take short positions when the trend is negative (profits in downtrends, shorts can lose without limit). Off: stay flat when the trend is down.")]
 
     def on_bar(self, ctx):
         if not ctx.is_new_month or ctx.bar_index < self.lookback:
@@ -66,7 +75,9 @@ class ScaledTsmom(Simple):
 class ConsecutiveUpDown(Simple):
     id, version, family = "consecutive_updown", "1.0", "price_action"
     description = "Consecutive Up/Down: long after N up closes in a row, exit / short after M down closes."
-    params = [Int("up_bars", 3, min=1, max=10), Int("down_bars", 3, min=1, max=10), *stop_params(2.5)]
+    params = [Int("up_bars", 3, min=1, max=10, help="Up closes in a row that trigger a long. Higher waits for a longer run (fewer entries, later in the move)."),
+              Int("down_bars", 3, min=1, max=10, help="Down closes in a row that trigger the exit (or short). Lower exits on a small dip; higher holds through pullbacks but gives back more."),
+              *stop_params(2.5)]
 
     def on_bar(self, ctx):
         s = ctx.streak()[0]
@@ -76,7 +87,9 @@ class ConsecutiveUpDown(Simple):
 class InsideBar(Simple):
     id, version, family = "inside_bar", "1.0", "price_action"
     description = "InSide Bar: after an inside bar, stop entry above the mother bar's high (short below its low)."
-    params = [Float("target_r", 2.0, min=0.5, max=6.0, label="Target in R"), *stop_params(None)]
+    params = [Float("target_r", 2.0, min=0.5, max=6.0, label="Target in R",
+                    help="Profit target as a multiple of the risk (mother bar high to low). Higher pays more when hit but is hit less often; lower takes quick small wins."),
+              *stop_params(None)]
 
     def on_bar(self, ctx):
         if not ctx.position.is_flat:
@@ -95,7 +108,9 @@ class InsideBar(Simple):
 class OutsideBar(Simple):
     id, version, family = "outside_bar", "1.0", "price_action"
     description = "OutSide Bar: an outside bar closing in its upper part -> long (lower part -> short); exit after N bars."
-    params = [Int("hold_bars", 5, min=1, max=50), *stop_params(None)]
+    params = [Int("hold_bars", 5, min=1, max=50,
+                  help="Bars the trade is held before it is closed. Shorter cuts winners and losers quickly; longer lets the move develop but keeps risk open."),
+              *stop_params(None)]
 
     def on_bar(self, ctx):
         if not ctx.position.is_flat:
@@ -113,7 +128,9 @@ class OutsideBar(Simple):
 class PivotReversal(Simple):
     id, version, family = "pivot_reversal", "1.0", "price_action"
     description = "Pivot Reversal: stop entry above the last confirmed pivot high (short below the last pivot low)."
-    params = [Int("left", 4, min=1, max=20), Int("right", 2, min=1, max=20), *stop_params(2.5)]
+    params = [Int("left", 4, min=1, max=20, help="Bars to the left a pivot must be higher or lower than. Higher finds only major pivots (fewer, more meaningful entries)."),
+              Int("right", 2, min=1, max=20, help="Bars to the right that confirm a pivot. Higher confirms more safely but later, so the entry level lags."),
+              *stop_params(2.5)]
 
     def on_bar(self, ctx):
         ph = ctx.pivot_high(self.left, self.right)[0]
@@ -143,10 +160,16 @@ class DcaDipBuyer(Simple):
     id, version, family = "dip_buyer_dca", "1.0", "accumulation"
     description = ("Buy a tranche when price closes x % below the last buy (first buy: x % below its N-bar high), up to "
                    "K tranches; sell everything when the close is y % above the average entry.")
-    params = [Float("dip_pct", 5.0, min=1.0, max=30.0, label="Dip per tranche %"),
-              Int("tranches", 4, min=1, max=10), Float("tranche_pct", 5.0, min=0.5, max=50.0, label="Tranche % of equity"),
-              Float("take_profit_pct", 8.0, min=1.0, max=50.0), Int("high_len", 50, min=5, max=250),
-              Float("atr_mult", 0.0, min=0.0, max=10.0, label="ATR stop × (0 = none)"), Int("atr_n", 14, min=2, max=50)]
+    params = [Float("dip_pct", 5.0, min=1.0, max=30.0, label="Dip per tranche %",
+                    help="Fall in percent from the last buy (or from the recent high for the first) that triggers the next tranche. Larger buys fewer, deeper dips; smaller buys often and fills up fast."),
+              Int("tranches", 4, min=1, max=10, help="Most buys stacked in one position. More lowers the average price in a drop but risks more money if it keeps falling."),
+              Float("tranche_pct", 5.0, min=0.5, max=50.0, label="Tranche % of equity",
+                    help="Equity spent per buy. Larger grows the position and the risk quickly; total exposure is this times the tranche count."),
+              Float("take_profit_pct", 8.0, min=1.0, max=50.0, help="Sell everything when the close is this many percent above the average entry. Lower takes small wins early; higher waits for more but may never get there."),
+              Int("high_len", 50, min=5, max=250, help="Bars of the high the first dip is measured from. Longer anchors to an older, higher peak, so the first buy comes later in bigger drops."),
+              Float("atr_mult", 0.0, min=0.0, max=10.0, label="ATR stop × (0 = none)",
+                    help="Protective stop in ATRs below the first buy. 0 means no stop (a falling stock keeps getting bought); a value caps the loss but can stop out a normal dip."),
+              Int("atr_n", 14, min=2, max=50, help="Bars in the ATR for the stop. Only matters when the ATR stop is above 0; shorter follows volatility faster.")]
 
     def on_bar(self, ctx):
         st = ctx.state

@@ -65,6 +65,11 @@ def load_meta(store: Store, market_id: str) -> dict:
     return meta
 
 
+def _dpy(meta: dict) -> float:
+    """Trading days per year of a saved market (real-data markets store it; generated ones use the default)."""
+    return float(meta.get("days_per_year") or (meta.get("session") or {}).get("days_per_year") or candles.TRADING_DAYS)
+
+
 def _relabel(store: Store, market_id: str, meta: dict) -> dict:
     """Market saved with older true-regime rules: label every symbol again from its price path and rewrite
     the regime files and summaries in place (once). The hidden generator chain (`state`) is kept."""
@@ -73,16 +78,17 @@ def _relabel(store: Store, market_id: str, meta: dict) -> dict:
     folder = _market_dir(store, market_id)
     per = meta.setdefault("per_symbol", {})
     frames = {}
+    forex, dpy = market_asset(meta)[0] == "forex", _dpy(meta)
     for sym in meta.get("symbols", []):
         bars = load_bars(store, market_id, sym)
         p = folder / f"regimes_{check_id(sym, 'symbol')}.parquet"
         old = pd.read_parquet(p) if p.is_file() else pd.DataFrame({"regime": ["range"] * len(bars)})
         state = (old["state"] if "state" in old else old["regime"]).astype(str).to_numpy()
-        lab = labels.label_bars(bars)
+        lab, quality = labels.symbol_quality(bars, forex, dpy)
         frames[sym] = pd.DataFrame({"timestamp": bars["timestamp"],
                                     "regime": pd.Categorical(lab, categories=list(labels.TRUE_REGIMES)),
                                     "state": pd.Categorical(state, categories=list(REGIMES))})
-        per.setdefault(sym, {})["regimes"] = labels.summary(bars["timestamp"], lab)
+        per.setdefault(sym, {}).update(quality)
     if "INDEX" in per and "regimes" in per["INDEX"]:
         meta["regimes"] = per["INDEX"]["regimes"]
     meta["labels_version"] = labels.VERSION
@@ -112,12 +118,14 @@ def load_regimes(store: Store, market_id: str, symbol: str) -> pd.DataFrame:
         raise MarketNotFound(f"symbol {symbol!r} not in market {market_id}")
     from stm.generator import labels
 
-    load_meta(store, market_id)                 # relabels markets saved with older rules (once)
+    meta = load_meta(store, market_id)          # relabels markets saved with older rules (once)
     df = pd.read_parquet(path)
-    if "state" not in df or not set(df["regime"].astype(str)) <= set(labels.TRUE_REGIMES):
+    on_disk = json.loads((_market_dir(store, market_id) / "meta.json").read_text(encoding="utf-8"))
+    if ("state" not in df or not set(df["regime"].astype(str)) <= set(labels.TRUE_REGIMES)
+            or on_disk.get("labels_version", 0) < labels.VERSION):
         # not rewritten (read-only folder): label from the price path in memory
         bars = load_bars(store, market_id, symbol)
-        lab = labels.label_bars(bars)
+        lab = labels.symbol_quality(bars, market_asset(meta)[0] == "forex", _dpy(meta))[0]
         df = pd.DataFrame({"timestamp": df["timestamp"], "regime": lab,
                            "state": (df["state"] if "state" in df else df["regime"]).astype(str)})
     df["regime"] = pd.Categorical(df["regime"].astype(str), categories=list(labels.TRUE_REGIMES))

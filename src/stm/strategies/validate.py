@@ -136,6 +136,9 @@ def validate(name: str, store=None, params: dict | None = None) -> Report:
         rep.add(ERR, f"params: {exc}")
         rep.seconds = time.perf_counter() - t0
         return rep
+    for p in cls.params:
+        if not p.help:
+            rep.add(WARN, f"Param '{p.name}' has no help text; the UI hint will be empty.")
     # run
     strat = None
     try:

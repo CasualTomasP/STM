@@ -10,8 +10,10 @@ from stm.strategies.signals import Close
 class EmaPullback(Simple):
     id, version, family = "ema_pullback", "1.0", "pullback"
     description = "In an uptrend (fast EMA above slow EMA, close above slow), buy when price dips to the fast EMA and closes back above it."
-    params = [Int("fast", 20, min=5, max=50), Int("slow", 100, min=30, max=300),
-              Int("exit_len", 10, min=2, max=60, label="Exit: close below N-bar low"), *stop_params(2.0, short=False)]
+    params = [Int("fast", 20, min=5, max=50, help="Bars in the fast EMA the price must dip to. Lower makes shallower pullbacks count; higher waits for deeper ones."),
+              Int("slow", 100, min=30, max=300, help="Bars in the slow EMA that defines the uptrend (fast above slow, price above slow). Higher trades only long, established trends."),
+              Int("exit_len", 10, min=2, max=60, label="Exit: close below N-bar low",
+                  help="Exit when the close falls below the lowest low of this many bars. Shorter exits fast on a small break; longer gives the trade room but gives back more."), *stop_params(2.0, short=False)]
     constraints = ["fast < slow"]
 
     def on_bar(self, ctx):
@@ -29,8 +31,10 @@ class EmaPullback(Simple):
 class RsiTurnUp(Simple):
     id, version, family = "rsi_turnup_sma200", "1.0", "pullback"
     description = "Above the 200-bar SMA, buy when RSI turns back up through the oversold level; exit when RSI is overbought."
-    params = [Int("rsi_len", 14, min=2, max=30), Float("oversold", 35.0, min=5.0, max=50.0),
-              Float("overbought", 70.0, min=50.0, max=95.0), Int("trend_len", 200, min=50, max=300), *stop_params(2.5, short=False)]
+    params = [Int("rsi_len", 14, min=2, max=30, help="Bars in the RSI. Shorter makes RSI swing more, so more dips and more noise; longer is smoother."),
+              Float("oversold", 35.0, min=5.0, max=50.0, help="Buy when RSI turns up through this level. Lower waits for deeper dips (fewer, better-priced trades); higher buys earlier."),
+              Float("overbought", 70.0, min=50.0, max=95.0, help="Exit when RSI is above this level. Lower takes profit sooner; higher holds for a bigger bounce but risks a reversal."),
+              Int("trend_len", 200, min=50, max=300, help="Bars in the trend SMA; buy only while price is above it. Longer restricts trades to strong long-term uptrends; shorter allows more trades."), *stop_params(2.5, short=False)]
 
     def on_bar(self, ctx):
         r = ctx.rsi(self.rsi_len)
@@ -44,8 +48,9 @@ class RsiTurnUp(Simple):
 class RsiReversion(Simple):
     id, version, family = "rsi_reversion", "1.0", "mean_reversion"
     description = "RSI Strategy: long when RSI crosses up through the lower level, short / exit when it crosses down through the upper level."
-    params = [Int("rsi_len", 14, min=2, max=50), Float("lower", 30.0, min=5.0, max=50.0),
-              Float("upper", 70.0, min=50.0, max=95.0), *stop_params(3.0)]
+    params = [Int("rsi_len", 14, min=2, max=50, help="Bars in the RSI. Shorter swings more and signals more often with more noise; longer is smoother."),
+              Float("lower", 30.0, min=5.0, max=50.0, help="Go long when RSI crosses up through this level. Lower waits for deeper oversold (fewer trades); higher enters earlier."),
+              Float("upper", 70.0, min=50.0, max=95.0, help="Exit (or short) when RSI crosses down through this level. Higher holds longer for a bigger bounce; lower exits sooner."), *stop_params(3.0)]
 
     def on_bar(self, ctx):
         r = ctx.rsi(self.rsi_len)
@@ -57,8 +62,11 @@ class RsiReversion(Simple):
 class StochasticSlow(Simple):
     id, version, family = "stochastic_slow", "1.0", "mean_reversion"
     description = "Stochastic Slow: %K crosses above %D in the oversold zone -> long; crosses below in the overbought zone -> exit / short."
-    params = [Int("k", 14, min=3, max=50), Int("smooth_k", 3, min=1, max=10), Int("d", 3, min=1, max=10),
-              Float("oversold", 20.0, min=5.0, max=40.0), Float("overbought", 80.0, min=60.0, max=95.0),
+    params = [Int("k", 14, min=3, max=50, help="Bars in the stochastic range (highest high to lowest low). Shorter reacts faster with more signals; longer is smoother."),
+              Int("smooth_k", 3, min=1, max=10, help="Smoothing of %K. Higher removes noise but delays crosses."),
+              Int("d", 3, min=1, max=10, help="Bars in the %D signal line. Higher gives fewer, later %K/%D crosses."),
+              Float("oversold", 20.0, min=5.0, max=40.0, help="A cross up only counts while %K is below this level. Lower needs deeper oversold (fewer, stronger signals)."),
+              Float("overbought", 80.0, min=60.0, max=95.0, help="A cross down only counts while %K is above this level. Higher needs deeper overbought (fewer exits, held longer)."),
               *stop_params(3.0)]
 
     def on_bar(self, ctx):
@@ -71,7 +79,8 @@ class StochasticSlow(Simple):
 class BollingerFade(Simple):
     id, version, family = "bollinger_fade", "1.0", "mean_reversion"
     description = "Bollinger Bands: buy a close back inside after a close below the lower band; take profit at the middle band."
-    params = [Int("length", 20, min=5, max=100), Float("k", 2.0, min=1.0, max=4.0, step=0.1), *stop_params(2.5)]
+    params = [Int("length", 20, min=5, max=100, help="Bars in the Bollinger average and deviation. Shorter bands hug price and fire more; longer is calmer."),
+              Float("k", 2.0, min=1.0, max=4.0, step=0.1, help="Band width in standard deviations. Wider needs a bigger overshoot to buy (fewer, stronger trades); narrower trades often."), *stop_params(2.5)]
 
     def on_bar(self, ctx):
         bb = ctx.bollinger(self.length, self.k)
@@ -90,8 +99,9 @@ class BollingerFade(Simple):
 class KeltnerFade(Simple):
     id, version, family = "keltner_fade", "1.0", "mean_reversion"
     description = "Keltner Channels: buy below the lower channel, exit at the EMA midline."
-    params = [Int("length", 20, min=5, max=100), Float("mult", 2.0, min=0.5, max=4.0),
-              Int("atr_len", 10, min=2, max=50), *stop_params(2.5)]
+    params = [Int("length", 20, min=5, max=100, help="Bars in the EMA midline of the channel. Longer is slower and exits later."),
+              Float("mult", 2.0, min=0.5, max=4.0, help="Channel width in ATRs. Wider needs a bigger drop to buy (fewer, deeper trades); narrower trades more often."),
+              Int("atr_len", 10, min=2, max=50, help="Bars in the ATR that sets the channel width. Shorter follows volatility faster but jumps around."), *stop_params(2.5)]
 
     def on_bar(self, ctx):
         kc = ctx.keltner(self.length, self.mult, self.atr_len)
@@ -110,9 +120,12 @@ class KeltnerFade(Simple):
 class Rsi2(Simple):
     id, version, family = "rsi2", "1.0", "mean_reversion"
     description = "Connors RSI-2: above the 200-bar SMA buy when RSI(2) < 10, sell when the close is above the 5-bar SMA."
-    params = [Int("rsi_len", 2, min=2, max=10), Float("entry_level", 10.0, min=1.0, max=40.0),
-              Int("exit_len", 5, min=2, max=30), Int("trend_len", 200, min=50, max=300),
-              Bool("use_connors", False, label="Use Connors RSI (3/2/100) instead"), *stop_params(3.0, short=False)]
+    params = [Int("rsi_len", 2, min=2, max=10, help="Bars in the RSI (2 is the Connors setting). Longer smooths RSI so extremes are rarer."),
+              Float("entry_level", 10.0, min=1.0, max=40.0, help="Buy when RSI is below this level. Lower is a rarer, deeper washout; higher trades more with weaker edge."),
+              Int("exit_len", 5, min=2, max=30, help="Exit when the close is above the SMA of this many bars. Shorter takes small quick profits; longer holds for more but exposes to reversals."),
+              Int("trend_len", 200, min=50, max=300, help="Bars in the trend SMA; buy only while price is above it. Longer limits trades to long-term uptrends; shorter allows more."),
+              Bool("use_connors", False, label="Use Connors RSI (3/2/100) instead",
+                  help="On: use the Connors RSI (price streak and rank mixed into RSI) for the entry instead of plain RSI; a different, usually rarer signal. Off: plain RSI."), *stop_params(3.0, short=False)]
 
     def on_bar(self, ctx):
         r = ctx.connors_rsi(3, 2, 100) if self.use_connors else ctx.rsi(self.rsi_len)
@@ -127,7 +140,9 @@ class Rsi2(Simple):
 class VwapReversion(Simple):
     id, version, family = "vwap_reversion", "1.0", "mean_reversion"
     description = "Buy when price is k ATRs below the rolling VWAP, exit back at the VWAP."
-    params = [Int("vwap_len", 20, min=5, max=100, label="VWAP bars"), Float("k", 1.5, min=0.5, max=4.0),
+    params = [Int("vwap_len", 20, min=5, max=100, label="VWAP bars",
+                  help="Bars in the rolling VWAP the price reverts to. Longer is a slower anchor with bigger deviations; shorter hugs price."),
+              Float("k", 1.5, min=0.5, max=4.0, help="Buy when price is this many ATRs below the VWAP. Larger needs a bigger dip (fewer, stronger trades); smaller trades often."),
               *stop_params(2.0)]
 
     def on_bar(self, ctx):
@@ -150,8 +165,9 @@ class VwapReversion(Simple):
 class ZscoreFade(Simple):
     id, version, family = "zscore_fade", "1.0", "mean_reversion"
     description = "Fade z-score extremes of the close vs its moving average; exit when the z-score returns to the exit level."
-    params = [Int("length", 20, min=5, max=200), Float("entry_z", 2.0, min=0.5, max=4.0),
-              Float("exit_z", 0.0, min=-1.0, max=2.0), *stop_params(3.0)]
+    params = [Int("length", 20, min=5, max=200, help="Bars for the mean and deviation of the z-score. Longer measures extremes against a slower average, so fewer signals."),
+              Float("entry_z", 2.0, min=0.5, max=4.0, help="Enter when the z-score passes this many deviations from the average. Higher means fewer, more extreme entries; lower trades often."),
+              Float("exit_z", 0.0, min=-1.0, max=2.0, help="Exit when the z-score comes back to this level. 0 exits at the average; above 0 exits earlier with less profit; below 0 holds past the average."), *stop_params(3.0)]
     constraints = ["exit_z < entry_z", "exit_z > -entry_z"]
 
     def on_bar(self, ctx):
@@ -173,8 +189,10 @@ class IbsReversion(Simple):
     id, version, family = "ibs_reversion", "1.0", "mean_reversion"
     description = ("IBS: buy when (C-L)/(H-L) < 0.2 (optionally RSI(21) < 45), sell when IBS > 0.8 or the close is "
                    "above the prior high. Evidence: vendor backtests (Quantified Strategies), not peer-reviewed.")
-    params = [Float("entry_ibs", 0.2, min=0.0, max=0.5), Float("exit_ibs", 0.8, min=0.5, max=1.0),
-              Bool("rsi_filter", True, label="RSI(21) < 45 filter"), *stop_params(3.0, short=False)]
+    params = [Float("entry_ibs", 0.2, min=0.0, max=0.5, help="Buy when the close is in the bottom part of the day's range (IBS below this). Lower waits for a close nearer the low: fewer, more oversold trades."),
+              Float("exit_ibs", 0.8, min=0.5, max=1.0, help="Exit when the close is in the top part of the range (IBS above this). Lower takes profit sooner; higher holds for a close near the high."),
+              Bool("rsi_filter", True, label="RSI(21) < 45 filter",
+                   help="On: buy only when the 21-bar RSI is also below 45 (a real dip, not just a weak bar); fewer trades, better quality. Off: trade every low-IBS close."), *stop_params(3.0, short=False)]
 
     def on_bar(self, ctx):
         v = ctx.ibs()[0]

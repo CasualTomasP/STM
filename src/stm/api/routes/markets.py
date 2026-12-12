@@ -384,7 +384,7 @@ def _chart_series(s: AppState, market_id: str, symbol: str):
 def chart(market_id: str, symbol: str = "SYM01", start: int | None = None, end: int | None = None,
                 max: int = 160, points: int | None = None, size: str | None = None, s: AppState = Depends(state)):
     """Candles of bars [start, end) (default: all) at the finest calendar candle size that fits `max` candles
-    (native bars when zoomed in), with the true-regime strip and MA 50 / 200 of that window,
+    (native bars when zoomed in), with the true-regime strip and fast / slow MA of that window,
     plus the symbol's regime summary. `size` (e.g. 5Min) asks for that candle size; it steps up to the next
     one that fits when the window is too long for it."""
     cs = _chart_series(s, market_id, symbol)

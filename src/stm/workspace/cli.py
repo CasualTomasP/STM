@@ -235,7 +235,7 @@ def _print_market(meta: dict, symbol: str) -> None:
     typer.echo(f"{'Check':<22}{'Value':>10}  {'Target':<12}Status")
     for c in sm["realism"]["checks"]:
         typer.echo(f"{c['name']:<22}{_fmt_check(c):>10}  {c['target']:<12}", nl=False)
-        typer.secho(c["status"], fg=_STATUS_COLOURS[c["status"]])
+        typer.secho(c["status"], fg=_STATUS_COLOURS.get(c["status"]))
     typer.echo(f"\n{'Regime':<10}{'Share':>8}{'Episodes':>9}{'Mean length':>15}")
     from stm.generator.labels import table as regime_table
 

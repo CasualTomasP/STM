@@ -12,9 +12,12 @@ MA_TYPES = ("sma", "ema", "wma", "hma", "kama")
 class PriceMaCross(Simple):
     id, version, family = "price_ma_cross", "1.0", "trend"
     description = "MovingAvg Cross: long when the close crosses above its moving average, exit / short on the cross down."
-    params = [Int("length", 50, min=5, max=300, label="MA length"),
-              Choice("ma_type", "sma", options=MA_TYPES, label="MA type"),
-              Int("confirm", 1, min=1, max=10, label="Bars above / below to confirm"),
+    params = [Int("length", 50, min=5, max=300, label="MA length",
+                  help="Bars in the moving average the close is compared with. Shorter follows price closely with more crosses and whipsaws; longer trades less and later."),
+              Choice("ma_type", "sma", options=MA_TYPES, label="MA type",
+                     help="Averaging method. SMA is smooth and slow; EMA, WMA and HMA react faster to recent prices (earlier signals, more false ones); KAMA slows down in choppy markets."),
+              Int("confirm", 1, min=1, max=10, label="Bars above / below to confirm",
+                  help="Closes in a row on the new side of the average before a cross counts. Higher filters false crosses but enters later."),
               *stop_params(3.0)]
 
     def on_bar(self, ctx):
@@ -28,8 +31,11 @@ class PriceMaCross(Simple):
 class MacdCross(Simple):
     id, version, family = "macd_cross", "1.0", "trend"
     description = "MACD: long when MACD crosses above its signal line (optionally only below zero), exit on the cross down."
-    params = [Int("fast", 12, min=2, max=50), Int("slow", 26, min=5, max=100), Int("signal", 9, min=2, max=50),
-              Bool("zero_filter", False, label="Long crosses only below zero"), *stop_params(2.5)]
+    params = [Int("fast", 12, min=2, max=50, help="Bars in the fast EMA of MACD. Lower reacts sooner with more false crosses."),
+              Int("slow", 26, min=5, max=100, help="Bars in the slow EMA of MACD. Must stay above fast; higher makes MACD slower and smoother."),
+              Int("signal", 9, min=2, max=50, help="Bars in the signal-line average of MACD. Lower gives earlier crosses and more noise; higher fewer, later ones."),
+              Bool("zero_filter", False, label="Long crosses only below zero",
+                  help="On: take a long only when MACD crosses up while still below zero (a dip in a recovery); fewer trades, misses strong trends. Off: take every cross up."), *stop_params(2.5)]
     constraints = ["fast < slow"]
 
     def on_bar(self, ctx):
@@ -42,8 +48,10 @@ class MacdCross(Simple):
 class SupertrendTrend(Simple):
     id, version, family = "supertrend", "1.0", "trend"
     description = "Supertrend: follow the direction flips; the Supertrend line is the trailing stop."
-    params = [Int("length", 10, min=3, max=50, label="ATR length"),
-              Float("mult", 3.0, min=1.0, max=6.0, step=0.25, label="Band ×"), *stop_params(None)]
+    params = [Int("length", 10, min=3, max=50, label="ATR length",
+                  help="Bars in the ATR that sizes the Supertrend bands. Shorter flips sooner with more whipsaws; longer is steadier."),
+              Float("mult", 3.0, min=1.0, max=6.0, step=0.25, label="Band ×",
+                    help="Band width in ATRs around the price. Wider flips less often and gives trades room; narrower reverses sooner but whipsaws more."), *stop_params(None)]
 
     def on_bar(self, ctx):
         st = ctx.supertrend(self.length, self.mult)
@@ -64,8 +72,9 @@ class SupertrendTrend(Simple):
 class PsarTrend(Simple):
     id, version, family = "psar", "1.0", "trend"
     description = "Parabolic SAR: enter on a SAR flip, the SAR is the trailing stop."
-    params = [Float("af_start", 0.02, min=0.005, max=0.1), Float("af_step", 0.02, min=0.005, max=0.1),
-              Float("af_max", 0.2, min=0.05, max=0.5), *stop_params(3.0)]
+    params = [Float("af_start", 0.02, min=0.005, max=0.1, help="Starting acceleration of the Parabolic SAR. Higher makes the stop catch up with price at once: tighter, more flips."),
+              Float("af_step", 0.02, min=0.005, max=0.1, help="How much the acceleration grows with each new extreme. Higher tightens the stop faster in a trend, cutting profit short."),
+              Float("af_max", 0.2, min=0.05, max=0.5, help="Cap on the acceleration. Lower keeps the stop loose in long trends; higher lets it hug price."), *stop_params(3.0)]
     constraints = ["af_start <= af_max"]
 
     def on_bar(self, ctx):
@@ -85,8 +94,10 @@ class PsarTrend(Simple):
 class IchimokuCloud(Simple):
     id, version, family = "ichimoku_cloud", "1.0", "trend"
     description = "Ichimoku: long when price is above the cloud and Tenkan crosses above Kijun; exit below the Kijun."
-    params = [Int("conversion", 9, min=3, max=30), Int("base", 26, min=10, max=60),
-              Int("span_b_len", 52, min=20, max=120), Int("displacement", 26, min=5, max=60), *stop_params(3.0)]
+    params = [Int("conversion", 9, min=3, max=30, help="Bars in the Tenkan (fast) line. Lower gives earlier crosses with Kijun but more noise."),
+              Int("base", 26, min=10, max=60, help="Bars in the Kijun (base) line, also the exit line. Higher exits later and holds trends longer."),
+              Int("span_b_len", 52, min=20, max=120, help="Bars for the far edge of the cloud. Higher makes a thicker, slower cloud that blocks more entries."),
+              Int("displacement", 26, min=5, max=60, help="How many bars the cloud is shifted ahead. Higher makes the cloud lag behind price more."), *stop_params(3.0)]
     constraints = ["conversion < base", "base < span_b_len"]
 
     def on_bar(self, ctx):
@@ -110,9 +121,12 @@ class IchimokuCloud(Simple):
 class ChandelierTrend(Simple):
     id, version, family = "chandelier_trend", "1.0", "trend"
     description = "Enter on a close above the EMA in an uptrend; exit through a ratcheting Chandelier stop."
-    params = [Int("ema_len", 50, min=10, max=200, label="Trend EMA"),
-              Int("ch_len", 22, min=5, max=60, label="Chandelier length"),
-              Float("ch_mult", 3.0, min=1.0, max=6.0, step=0.25, label="Chandelier ×"), *stop_params(3.0, 22)]
+    params = [Int("ema_len", 50, min=10, max=200, label="Trend EMA",
+                  help="Bars in the EMA that defines the trend; entry needs price crossing above a rising EMA. Longer trades only big trends, shorter enters more often."),
+              Int("ch_len", 22, min=5, max=60, label="Chandelier length",
+                  help="Lookback for the highest high used by the trailing Chandelier stop. Longer keeps the stop far below recent highs; shorter locks profit sooner."),
+              Float("ch_mult", 3.0, min=1.0, max=6.0, step=0.25, label="Chandelier ×",
+                    help="ATRs between the recent high and the trailing stop. Larger lets winners run but gives back more; smaller exits on small pullbacks."), *stop_params(3.0, 22)]
 
     def on_bar(self, ctx):
         e = ctx.ema(self.ema_len)

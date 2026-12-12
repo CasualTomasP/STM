@@ -190,3 +190,16 @@ def test_ui_markets_route_lists_real_group_with_coverage(ws, tmp_path):
         assert us["coverage"]["missing"] and us["coverage"]["command"].startswith("stm data fetch")
         assert "hybrid_timeframes" not in us
         assert not any("eurusd" in p["name"] for p in real)
+
+
+def test_realism_uses_daily_closes_na_intraweek_raw_on_daily(ws):
+    from stm.generator import labels as ml, stylized
+    root = ws.market_data_dir
+    for i, s in enumerate(("SPY", "AAPL", "MSFT")):
+        _daily_symbol(root, "alpaca", s, i + 1, 100 + 10 * i, 0.012, 120, "us")
+    d = build.build_market(ws, "real-us-stocks", "1Day")
+    b = d.bars["AAPL"]
+    assert d.meta["per_symbol"]["AAPL"]["realism"] == stylized.realism_checks(b["close"].to_numpy(float), 252.0)
+    _us_root(root, days=6)
+    w = build.build_market(ws, "real-us-stocks", "5Min")
+    assert all(c["status"] == "N/A" for c in w.meta["per_symbol"]["AAPL"]["realism"]["checks"])

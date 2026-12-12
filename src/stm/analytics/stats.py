@@ -45,7 +45,8 @@ def analyze(result, market=None, *, baseline: bool = True, overrides: dict | Non
     rnd = benchmarks.random_baseline(market, result, profile) if (baseline and market is not None) else None
 
     # regimes
-    by_true = metrics.group_stats(trades, "true_regime")
+    mreg = (getattr(market, "meta", None) or {}).get("regimes") or {} if market is not None else {}
+    by_true = [] if mreg.get("too_short") else metrics.group_stats(trades, "true_regime")
     by_symbol = metrics.group_stats(trades, "symbol")
     by_symbol.sort(key=lambda x: -x["pnl"])
     exits = metrics.group_stats(trades, "exit_reason")

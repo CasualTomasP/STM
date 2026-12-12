@@ -215,7 +215,7 @@ def test_stylized_basics():
     assert stylized.kurtosis(x) == pytest.approx(3.0, abs=0.1)
     assert stylized.skew(x) == pytest.approx(0.0, abs=0.05)
     assert stylized.max_drawdown(np.array([100, 120, 90, 130])) == pytest.approx(-0.25)
-    assert stylized.realism_checks(np.array([1.0, 1.0, 1.0] * 20), 252)["checks"][0]["status"] == "Fail"
+    assert stylized.realism_checks(np.array([1.0, 1.0, 1.0] * 100), 252)["checks"][0]["status"] == "Fail"
 
 
 def test_innovations_unit_variance():

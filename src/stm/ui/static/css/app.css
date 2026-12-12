@@ -96,7 +96,7 @@ input[type="checkbox"]:not(.sw) { accent-color: var(--accent); width: 14px; heig
 
 /* status marks */
 .st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-.Pass { color: var(--positive); } .Watch { color: var(--warning); } .Fail { color: var(--negative); }
+.Pass { color: var(--positive); } .Watch { color: var(--warning); } .Fail { color: var(--negative); } .na { color: var(--muted); }
 .st-dot.Pass { background: var(--positive); } .st-dot.Watch { background: var(--warning); } .st-dot.Fail { background: var(--negative); }
 
 /* toast / job progress */

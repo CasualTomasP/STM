@@ -12,7 +12,16 @@ import math
 
 import numpy as np
 
-PASS, WATCH, FAIL = "Pass", "Watch", "Fail"
+PASS, WATCH, FAIL, NA = "Pass", "Watch", "Fail", "N/A"
+MIN_REALISM_DAYS = 60     # fewer daily returns: the statistics are noise
+CONFIDENT_DAYS = 250      # fewer: shown, but with a low-confidence note
+HINTS = {
+    "kurtosis": "Fat tails: real returns have more big moves than a bell curve (normal = 3). Below 3 the market is too calm and backtests understate tail risk.",
+    "autocorr": "Does one day's return predict the next? In real markets barely (≈ 0). A large value is a built-in trend or reversal that strategies could exploit unrealistically.",
+    "abs_autocorr": "Volatility clustering: big moves follow big moves. Should be positive; near 0 means calm and wild days are mixed at random, unlike real markets.",
+    "hurst": "Memory of the price path: 0.5 = random walk, above 0.55 trending, below 0.45 mean-reverting. Outside the band, trend or mean-reversion strategies get an unrealistic edge.",
+    "annual_vol": "Yearly size of price swings. Real large caps: 12–45 % (median 29 %). Outside it, stops, sizing and costs behave unrealistically.",
+}
 
 
 def log_returns(close: np.ndarray) -> np.ndarray:
@@ -77,7 +86,7 @@ def _status(value: float, pass_ok: bool, watch_ok: bool) -> str:
 
 
 def realism_checks(close: np.ndarray, bars_per_year: float) -> dict:
-    """Stats + the five Market-screen checks for one series of closes."""
+    """Stats + the five Market-screen checks for one series of DAILY closes."""
     r = log_returns(close)
     kurt = kurtosis(r)
     ac = autocorr(r, 1)
@@ -100,6 +109,13 @@ def realism_checks(close: np.ndarray, bars_per_year: float) -> dict:
         {"name": "Annual vol", "key": "annual_vol", "value": ann_vol, "target": "12–45 %",
          "status": _status(ann_vol, 0.12 <= ann_vol <= 0.45, 0.08 <= ann_vol <= 0.65)},
     ]
+    n = len(r)
+    for c in checks:
+        c["hint"] = HINTS[c["key"]]
+        if n < MIN_REALISM_DAYS:
+            c.update(status=NA, value=None, note=f"Needs {MIN_REALISM_DAYS}+ trading days of data (has {n}).")
+        elif n < CONFIDENT_DAYS:
+            c["note"] = "Low confidence: less than a year of data."
     return {
         "stats": {
             "kurtosis": kurt,

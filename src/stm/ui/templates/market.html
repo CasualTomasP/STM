@@ -93,7 +93,7 @@
         <button class="zbtn" type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
         <button class="zbtn" type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
         <label class="chk" style="margin-left:10px"><input id="show-ma" type="checkbox" role="switch" class="sw" checked>
-          <span class="line-sw" style="background:#60a5fa"></span>MA 50 <span class="line-sw" style="background:#f472b6"></span>MA 200</label>
+          <span class="line-sw" style="background:#60a5fa"></span><span id="ma-fast">MA</span> <span class="line-sw" style="background:#f472b6"></span><span id="ma-slow">MA</span></label>
       </div>
       <div class="row" style="gap:4px" role="group" aria-label="Candle size" id="sizes">
         <button class="zbtn" type="button" data-size="auto" title="The finest size that fits the visible range">Auto</button>
@@ -111,7 +111,7 @@
   <div class="grid2" style="gap:14px">
     <section class="card"><div class="section-title">Realism checks</div>
       <div class="scroll-x"><table><thead><tr><th>Check</th><th>Value</th><th>Target</th><th>Status</th></tr></thead><tbody id="checks"></tbody></table></div></section>
-    <section class="card" id="regimes-card"><div class="section-title">Regimes</div>
+    <section class="card" id="regimes-card"><div class="section-title" id="regimes-title">Regimes</div>
       <div class="scroll-x"><table><thead><tr><th>Regime</th><th>Share</th><th>Episodes</th><th>Mean length</th></tr></thead><tbody id="regimes"></tbody></table></div>
       <div class="sub" id="character"></div></section>
   </div>

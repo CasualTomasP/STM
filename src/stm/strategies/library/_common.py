@@ -15,10 +15,13 @@ def stop_params(atr_mult: float | None = 2.5, atr_n: int = 14, allow_short: bool
     """ATR stop params + allow_short. atr_mult=None: the strategy always passes its own stop, so
     declare only allow_short (an ATR param there would change nothing). short=False: long-only strategy,
     no allow_short param (it would be inert)."""
-    out = [Bool("allow_short", allow_short, label="Also trade the short side")] if short else []
+    out = [Bool("allow_short", allow_short, label="Also trade the short side",
+                  help="Also open shorts on the opposite signal. On adds profit in falling markets but shorts can lose without limit in a squeeze; off only exits longs and stays flat.")] if short else []
     if atr_mult is not None:
-        out = [Float("atr_mult", atr_mult, min=0.5, max=10.0, step=0.25, label="ATR stop ×"),
-               Int("atr_n", atr_n, min=2, max=100, label="ATR length"), *out]
+        out = [Float("atr_mult", atr_mult, min=0.5, max=10.0, step=0.25, label="ATR stop ×",
+                     help="Stop distance in ATRs from entry. Larger gives the trade more room and fewer stop-outs, but each loss is bigger and position size shrinks."),
+               Int("atr_n", atr_n, min=2, max=100, label="ATR length",
+                   help="Bars in the ATR that measures typical bar range for the stop. Shorter follows volatility quickly but jumps around; longer is smoother and slower."), *out]
     return out
 
 

@@ -50,11 +50,11 @@ class {cls}(Strategy):
     id = "{sid}"; version = "0.1"
     description = "EMA cross with an RSI filter, a trend gate and an ATR stop."
     params = [
-        Int("fast", 20, min=5, max=50),
-        Int("slow", 50, min=20, max=200, step=5),
-        Int("rsi_len", 14, min=2, max=30),
-        Float("atr_mult", 2.0, min=0.5, max=5.0),
-        Bool("use_gate", True),
+        Int("fast", 20, min=5, max=50, help="Bars in the fast EMA. Lower reacts sooner but gives more false crosses."),
+        Int("slow", 50, min=20, max=200, step=5, help="Bars in the slow EMA. Must stay above fast. A cross of fast over slow is the entry."),
+        Int("rsi_len", 14, min=2, max=30, help="Bars in the RSI used as an entry filter. Shorter makes RSI swing more, so the filter blocks more entries at random."),
+        Float("atr_mult", 2.0, min=0.5, max=5.0, help="Stop distance in ATRs below entry. Larger gives the trade more room but risks more per share."),
+        Bool("use_gate", True, help="Only buy while price is above its 200-bar average, so trades follow the long trend; off also trades in downtrends (more trades, more losers)."),
     ]
     constraints = ["fast < slow"]
 

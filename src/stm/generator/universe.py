@@ -257,19 +257,15 @@ def generate(spec: MarketSpec, store=None, scenario: scenarios.Scenario | None =
         subbars[sym] = _subbar_table(frame, pts_out["pts"])
         close = frame["close"].to_numpy()
         # true regime = what the price did (docs/knowledge.md section 7); the hidden generator chain is kept as `state`
-        lab = mlabels.label_bars(frame)
+        lab, quality = mlabels.symbol_quality(frame, False, candles.TRADING_DAYS)
         regs[sym] = pd.DataFrame({"timestamp": ts, "regime": pd.Categorical(lab, categories=true_cats),
                                   "state": pd.Categorical.from_codes(labels, categories=cats)})
-        daily = mlabels.daily_closes(ts, close)[1] if bpd > 1 and nd >= 30 else close
         sym_meta[sym] = {
             "params": {k: v for k, v in asdict(params).items()},
             **extra,
             "first_close": float(frame["close"].iloc[0]),
             "last_close": float(frame["close"].iloc[-1]),
-            # intraday: checked on daily closes (minute returns are dominated by gaps / session effects)
-            "realism": stylized.realism_checks(daily, candles.TRADING_DAYS if daily is not close or bpd == 1
-                                               else bars_per_year),
-            "regimes": mlabels.summary(ts, lab),
+            **quality,                  # realism is checked on daily closes (minute returns are dominated by gaps)
         }
 
     finish(INDEX_SYMBOL, idx_path, idx_params, m_labels, irng, {"role": "market factor"}, liq_day=mkt["liquidity"])

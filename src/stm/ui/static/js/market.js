@@ -434,9 +434,13 @@
     return ch;
   }
 
+  const maName = (i, k) => (i ? `MA ${i[k]}${i.unit === "d" ? "d" : " bars"}` : "MA");
+
   function drawChart() {
     const w = Z.win;
     if (!w) return;
+    $("ma-fast").textContent = maName(w.ma_info, "fast");
+    $("ma-slow").textContent = maName(w.ma_info, "slow");
     hideHover();                               // the candle under the mouse changed
     Z.geo = SVGCharts.candlesZoom($("chart"), w, { ma: Z.ma });
     const lbl = Z.sym === "INDEX" ? "Index regime" : `${Z.sym} regime`;   // the strip follows the selected symbol
@@ -546,7 +550,7 @@
     const f = (v) => (v === null || v === undefined ? "–" : Number(v).toFixed(2));
     const chg = c.o ? (c.c / c.o - 1) * 100 : 0;
     const bars = c.b - c.a > 1 ? ` <span class="muted">(${c.b - c.a} bars)</span>` : "";
-    const ma = Z.ma ? ` · MA 50 ${f(c.ma50)} · MA 200 ${f(c.ma200)}` : "";
+    const ma = Z.ma ? ` · ${maName(Z.win.ma_info, "fast")} ${f(c.ma_fast)} · ${maName(Z.win.ma_info, "slow")} ${f(c.ma_slow)}` : "";
     tip.innerHTML = `<b>${fmt.esc(c.t)}</b>${bars}<br>`
       + `O ${f(c.o)} · H ${f(c.h)} · L ${f(c.l)} · C ${f(c.c)} <span class="${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg.toFixed(1)} %</span><br>`
       + `${c.g ? sq(c.g) + " " + c.g[0].toUpperCase() + c.g.slice(1) : ""}${ma}`;
@@ -606,8 +610,9 @@
     const checks = (current.realism || {})[sym] || [];
     $("checks").innerHTML = checks.map((c) => {
       const v = c.value === null ? "–" : c.key === "annual_vol" ? (c.value * 100).toFixed(1) + " %" : Number(c.value).toFixed(2);
-      return `<tr><td>${fmt.esc(c.name)}</td><td class="num">${v}</td><td class="num" style="color:var(--muted)">${fmt.esc(c.target)}</td>
-              <td class="${c.status}">${c.status}</td></tr>`;
+      const tip = (c.hint || "") + (c.note ? " " + c.note : "");
+      return `<tr><td data-tip="${fmt.esc(tip)}">${fmt.esc(c.name)}</td><td class="num">${v}</td><td class="num" style="color:var(--muted)">${fmt.esc(c.target)}</td>
+              <td class="${c.status === "N/A" ? "na" : c.status}">${c.status}</td></tr>`;
     }).join("");
   }
 
@@ -615,12 +620,15 @@
     /* true regimes of the selected symbol (what its price did; see docs/knowledge.md section 7) */
     rg = rg || {};
     const name = (k) => k[0].toUpperCase() + k.slice(1);
-    const rows = ORDER.filter((k) => rg[k] && rg[k].episodes);
+    const short = !!rg.too_short;
+    $("strip").hidden = $("strip-lbl").hidden = short;            // too short: no strip (like forex)
+    $("regimes-title").dataset.tip = short || !rg.windows ? "" : `Labelled with MA ${rg.windows.fast}/${rg.windows.slow} days, scaled to ${rg.days} trading days of history.`;
+    const rows = short ? [] : ORDER.filter((k) => rg[k] && rg[k].episodes);
     const sw = (k) => `<span class="sq" style="background:${SVGCharts.REGIME[k]}"></span> `;
     $("regimes").innerHTML = rows.map((k) => `<tr><td>${sw(k)}${name(k)}</td>
       <td class="num">${Math.round(rg[k].share * 100)} %</td><td class="num">${rg[k].episodes}</td>
       <td class="num">${Math.round(rg[k].mean_len_days)} days</td></tr>`).join("")
-      || `<tr><td colspan="4" class="sub">No regimes.</td></tr>`;
+      || `<tr><td colspan="4" class="sub">${short ? `Too short for regimes: needs 60+ trading days (has ${rg.days}).` : "No regimes."}</td></tr>`;
     const p = current.personality || {};
     const sh = current.shocks || {};
     const bits = [];

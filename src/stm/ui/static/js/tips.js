@@ -68,7 +68,7 @@
         "15m": "Show the last 15 minutes of ticks.", "5m": "Show the last 5 minutes of ticks." }],
       ["[data-days]", { "1M": "Show the last month.", "3M": "Show the last 3 months.", "6M": "Show the last 6 months.", "1Y": "Show the last year.",
         "5Y": "Show the last 5 years.", All: "Show all data.", "1D": "Show the last day of ticks." }],
-      ["#zoom-out", "Zoom out."], ["#zoom-in", "Zoom in."], ["#show-ma", "Show the 50 and 200-bar moving averages."],
+      ["#zoom-out", "Zoom out."], ["#zoom-in", "Zoom in."], ["#show-ma", "Show the fast and slow moving averages. Their length scales with the history: 50/200 days for 400+ days, shorter for less."],
       ["[data-size]", { Auto: "The finest size that fits the visible range.", "1W": "Candle size: one candle covers 1 week.",
         "1D": "Candle size: one candle covers 1 day.", "1H": "Candle size: one candle covers 1 hour.", "30m": "Candle size: one candle covers 30 minutes.",
         "10m": "Candle size: one candle covers 10 minutes.", "5m": "Candle size: one candle covers 5 minutes.", "1m": "Candle size: one candle covers 1 minute." }],

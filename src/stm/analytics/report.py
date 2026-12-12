@@ -45,6 +45,7 @@ def _charts(result, market, summary) -> dict:
     capital = result.config["capital"]
     out = {}
     series = [{"y": eq["equity"].to_numpy(float), "color": svg.ACCENT, "width": 2}]
+    short = (((summary.get("market") or {}).get("regimes")) or {}).get("too_short")
     if market is not None:
         sb, eb = result.config.get("start_bar", 0), result.config.get("end_bar")
         bh = benchmarks.buy_and_hold_curve(market, result.symbols, capital, sb, eb).to_numpy(float)
@@ -52,7 +53,7 @@ def _charts(result, market, summary) -> dict:
         ref = "INDEX" if "INDEX" in getattr(market, "regimes", {}) else result.symbols[0]
         true = market.regimes[ref]["regime"].iloc[sb:eb].astype(str).tolist()
         out["true_label"] = "Index regime" if ref == "INDEX" else f"{ref} regime"
-        out["true_strip"] = svg.regime_strip(true, label=f"{out['true_label']} strip")
+        out["true_strip"] = "" if short else svg.regime_strip(true, label=f"{out['true_label']} strip")
     else:
         out["true_strip"] = ""
     out["equity"] = svg.line_chart(series, baseline=capital, label="Equity vs buy and hold", height_px=240)

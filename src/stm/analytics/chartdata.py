@@ -37,7 +37,7 @@ _SESSION_OPEN = pd.Timedelta(hours=9, minutes=30)
 
 
 class ChartSeries:
-    """One symbol prepared for windowed charts: OHLC, true regime, MA 50 / 200 on daily closes."""
+    """One symbol prepared for windowed charts: OHLC, true regime, fast / slow MA (scaled to the history)."""
 
     def __init__(self, bars: pd.DataFrame, regimes: pd.DataFrame | None, timeframe: str = "1Day", open_min: int = 570):
         from stm.generator import labels as mlabels
@@ -50,8 +50,14 @@ class ChartSeries:
         self.codes, dc = mlabels.daily_closes(self.ts, self.c)
         self.days = int(self.codes[-1]) + 1 if self.n else 0
         self.bars_per_day = self.n / max(self.days, 1)
-        s = pd.Series(dc)
-        self.ma = {w: s.rolling(w).mean().to_numpy()[self.codes] for w in (50, 200)}
+        sr = mlabels.scaled_rules(self.days)
+        if sr:      # daily closes, the same pair the regime labeller uses
+            s, fast, slow, unit, idx = pd.Series(dc), sr.fast_ma, sr.slow_ma, "d", self.codes
+        else:       # too short for days: native bars
+            slow = max(4, self.n // 4)
+            s, fast, unit, idx = pd.Series(self.c), max(2, slow // 4), "bars", slice(None)
+        self.ma = {k: s.rolling(w).mean().to_numpy()[idx] for k, w in (("ma_fast", fast), ("ma_slow", slow))}
+        self.ma_info = {"fast": fast, "slow": slow, "unit": unit}
         if regimes is not None and "regime" in regimes:
             self.lab = regimes["regime"].astype(str).to_numpy()
         else:
@@ -104,7 +110,7 @@ class ChartSeries:
     def window(self, start: int | None = None, end: int | None = None,
                max_candles: int = CHART_MAX_CANDLES, size: str | None = None) -> dict:
         """Candles for bars [start, end) at the finest calendar candle size that fits, each with the bar range
-        it covers (a, b), its true regime (majority; any crash day wins) and MA 50 / 200 at its close; the
+        it covers (a, b), its true regime (majority; any crash day wins) and fast / slow MA at its close; the
         regime strip of the window."""
         n = self.n
         if not n:
@@ -134,12 +140,12 @@ class ChartSeries:
                 else:
                     vals, cnt = np.unique(part, return_counts=True)
                     row["g"] = str(vals[cnt.argmax()])
-            for w, m in self.ma.items():
+            for k, m in self.ma.items():
                 v = m[bi - 1]
-                row[f"ma{w}"] = float(v) if np.isfinite(v) else None
+                row[k] = float(v) if np.isfinite(v) else None
             out.append(row)
         res = {"candles": out, "start": start, "end": end, "bars": n, "size": size, "sizes": self.sizes(),
-               "bars_per_day": self.bars_per_day, "timeframe": self.timeframe,
+               "bars_per_day": self.bars_per_day, "ma_info": self.ma_info, "timeframe": self.timeframe,
                "first": self.ts[start].strftime("%Y-%m-%d"), "last": self.ts[end - 1].strftime("%Y-%m-%d")}
         if self.lab is not None:
             res["regimes"] = regime_strip(self.lab[start:end])

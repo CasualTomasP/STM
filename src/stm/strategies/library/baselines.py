@@ -17,7 +17,8 @@ class BuyAndHold(Strategy):
     version = "1.0"
     description = "Buy every symbol on the first bar with an equal weight and hold to the end. No stop."
     params = [Float("weight_pct", 0.0, min=0.0, max=100.0,
-                    label="Weight per symbol % (0 = 100 % / number of symbols)")]
+                    label="Weight per symbol % (0 = 100 % / number of symbols)",
+                    help="Share of equity bought per symbol. 0 splits equity equally across symbols; a smaller value keeps cash idle (less risk and return), a larger one levers up.")]
 
     def on_bar(self, ctx):
         # first bar this strategy sees while flat (bar_index 0 never occurs in a rolling live window); once per symbol
@@ -34,12 +35,15 @@ class MovingAvgCross(Strategy):
     version = "1.0"
     description = "MovingAvg2Line Cross: long when the fast MA crosses above the slow MA, exit (or short) on the cross back. ATR stop."
     params = [
-        Int("fast", 20, min=2, max=100, label="Fast MA"),
-        Int("slow", 50, min=5, max=300, step=5, label="Slow MA"),
-        Choice("ma_type", "ema", options=("sma", "ema", "wma", "hma", "kama"), label="MA type"),
-        Float("atr_mult", 2.0, min=0.5, max=10.0, step=0.25, label="ATR stop ×"),
-        Int("atr_n", 14, min=2, max=100, label="ATR length"),
-        Bool("allow_short", False, label="Also trade the short side"),
+        Int("fast", 20, min=2, max=100, label="Fast MA", help="Bars in the fast average. Lower reacts sooner but gives more false crosses."),
+        Int("slow", 50, min=5, max=300, step=5, label="Slow MA", help="Bars in the slow average; must stay above fast. Higher follows only big trends, entering later with fewer trades."),
+        Choice("ma_type", "ema", options=("sma", "ema", "wma", "hma", "kama"), label="MA type",
+               help="Averaging method. SMA is smooth and slow; EMA, WMA and HMA react faster (earlier signals, more false ones); KAMA slows down in choppy markets."),
+        Float("atr_mult", 2.0, min=0.5, max=10.0, step=0.25, label="ATR stop ×",
+              help="Stop distance in ATRs from entry. Larger gives the trade more room and fewer stop-outs, but each loss is bigger."),
+        Int("atr_n", 14, min=2, max=100, label="ATR length", help="Bars in the ATR for the stop. Shorter follows volatility quickly but jumps around; longer is smoother."),
+        Bool("allow_short", False, label="Also trade the short side",
+             help="Also short on the cross down. On adds profit in falling markets but shorts can lose without limit; off only exits the long."),
     ]
     constraints = ["fast < slow"]
 
@@ -65,11 +69,13 @@ class RandomEntry(Strategy):
     description = ("Enters at random with a fixed probability per bar and exits after a fixed number of bars "
                    "(or at the ATR stop). Same seed = same entries. The 'no skill' baseline.")
     params = [
-        Float("entry_prob", 0.02, min=0.0, max=1.0, label="Entry probability per bar"),
-        Int("hold_bars", 20, min=1, max=1000, label="Bars held"),
-        Float("atr_mult", 2.0, min=0.5, max=10.0, label="ATR stop ×"),
-        Int("seed", 1, min=0, max=2**31 - 1, label="Seed"),
-        Bool("allow_short", False, label="Random direction (long / short)"),
+        Float("entry_prob", 0.02, min=0.0, max=1.0, label="Entry probability per bar",
+              help="Chance of entering on each flat bar. Higher trades more often, so costs weigh more; lower gives fewer trades and noisier results."),
+        Int("hold_bars", 20, min=1, max=1000, label="Bars held", help="Bars each random trade is held before closing. Shorter gives more trades and more cost drag; longer lets noise accumulate."),
+        Float("atr_mult", 2.0, min=0.5, max=10.0, label="ATR stop ×", help="Stop distance in ATRs from entry. Tighter stops out more trades before the time exit; wider rarely triggers."),
+        Int("seed", 1, min=0, max=2**31 - 1, label="Seed", help="Random seed. The same seed repeats the same entries; change it to draw a different random baseline."),
+        Bool("allow_short", False, label="Random direction (long / short)",
+             help="On: each entry is randomly long or short (a neutral baseline). Off: long only, so it follows the market drift."),
     ]
 
     def init(self, ctx):

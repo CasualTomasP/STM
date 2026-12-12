@@ -126,13 +126,13 @@
     markModified();
   }
 
-  /* hint when the strategy gave no help text: type, range and default */
+  /* no help from the strategy: say so, so the missing text is not mistaken for a real hint */
   function fallbackHelp(p) {
     const d = p.type === "bool" ? (p.default ? "on" : "off") : p.default;
     const kind = { bool: "Yes/No", int: "Whole number", float: "Number" }[p.type];
-    if (!kind) return `One of ${(p.options || []).join(", ")} · default ${d}`;
-    const range = p.type !== "bool" && p.min != null && p.max != null ? ` ${p.min} to ${p.max}` : "";
-    return `${kind}${range} · default ${d}`;
+    const what = !kind ? `One of ${(p.options || []).join(", ")}`
+      : kind + (p.type !== "bool" && p.min != null && p.max != null ? ` ${p.min} to ${p.max}` : "");
+    return `No description from the strategy. ${what} · default ${d}.`;
   }
 
   function niceStep(min, max) {
@@ -276,7 +276,9 @@
     SVGCharts.lines($("equity"), series, { baseline: c.start, height: "100%" });
     const lbl = !c.true_ref || c.true_ref === "INDEX" ? "Index regime" : `${c.true_ref} regime`;
     $("true-lbl").textContent = lbl;
-    SVGCharts.regimeStrip($("true-strip"), c.true || [], { label: `${lbl} strip` });
+    const rg = (res.summary && res.summary.market && res.summary.market.regimes) || {};
+    SVGCharts.regimeStrip($("true-strip"), rg.too_short ? [] : c.true || [], { label: `${lbl} strip` });
+    $("true-lbl").hidden = !!rg.too_short;
 
     const tr = (res.trades || []).slice().sort((a, b2) => String(a.entry_time).localeCompare(String(b2.entry_time)));
     ftState();
@@ -289,7 +291,7 @@
     const by = (s.detailed.by_true_regime || []);
     const order = ["bull", "range", "bear", "crash"];
     by.sort((a, b2) => order.indexOf(a.key) - order.indexOf(b2.key));
-    $("byregime").innerHTML = by.map((g) => `<tr><td>${g.key[0].toUpperCase() + g.key.slice(1)}</td><td class="num">${g.trades}</td>
+    $("byregime").innerHTML = rg.too_short ? `<tr><td colspan="3" class="muted">Too short for regimes: needs 60+ trading days (has ${rg.days}).</td></tr>` : by.map((g) => `<tr><td>${g.key[0].toUpperCase() + g.key.slice(1)}</td><td class="num">${g.trades}</td>
       <td class="num ${fmt.cls(g.avg_r)}">${g.avg_r === null ? "–" : (g.avg_r >= 0 ? "+" : "−") + Math.abs(g.avg_r).toFixed(2)}</td></tr>`).join("")
       || `<tr><td colspan="3" class="muted">No trades.</td></tr>`;
   }

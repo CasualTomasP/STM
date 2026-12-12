@@ -17,6 +17,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from stm.generator.stylized import NA
 from stm.robustness.common import FAIL, PASS, WATCH, TestResult
 from stm.robustness.context import SuiteInput
 
@@ -67,7 +68,8 @@ def _realistic(job_result) -> bool:
     if not idx:
         return False
     checks = {c["key"]: c for c in idx["checks"]}
-    if any(checks[k]["status"] == "Fail" for k in ("kurtosis", "autocorr", "hurst", "annual_vol")):
+    # N/A (< MIN_REALISM_DAYS returns) means not verified: reject
+    if any(checks[k]["status"] in ("Fail", NA) for k in ("kurtosis", "autocorr", "hurst", "annual_vol")):
         return False
     st = idx["stats"]
     ar, mdd = st.get("annual_return"), st.get("max_drawdown")

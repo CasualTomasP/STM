@@ -47,10 +47,10 @@
     return s;
   }
 
-  const MA_COLOURS = { ma50: "#60a5fa", ma200: "#f472b6" };
+  const MA_COLOURS = { ma_fast: "#60a5fa", ma_slow: "#f472b6" };
 
   function candlesZoom(container, win, opts) {
-    /* win: {candles: [{a, b, o, h, l, c, ma50, ma200}], start, end} from /api/markets/{id}/chart.
+    /* win: {candles: [{a, b, o, h, l, c, ma_fast, ma_slow}], start, end} from /api/markets/{id}/chart.
        x is the bar position inside [start, end), so the regime strip below lines up at every zoom level. */
     const o = Object.assign({ height: "100%", ma: true, label: "Candlestick chart of generated market" }, opts || {});
     container.innerHTML = "";
@@ -63,7 +63,7 @@
     let lo = Infinity, hi = -Infinity;
     data.forEach((d) => {
       lo = Math.min(lo, d.l); hi = Math.max(hi, d.h);
-      if (o.ma) ["ma50", "ma200"].forEach((k) => { if (d[k] !== null && d[k] !== undefined) { lo = Math.min(lo, d[k]); hi = Math.max(hi, d[k]); } });
+      if (o.ma) ["ma_fast", "ma_slow"].forEach((k) => { if (d[k] !== null && d[k] !== undefined) { lo = Math.min(lo, d[k]); hi = Math.max(hi, d[k]); } });
     });
     if (hi === lo) { hi += 1; lo -= 1; }
     const y = (v) => (pad + (hi - v) / (hi - lo) * (H - 2 * pad)).toFixed(1);
@@ -80,7 +80,7 @@
     el("path", { d: up, fill: "#ececf0" }, s);
     el("path", { d: down, fill: "#0f0f12", stroke: "#ececf0", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, s);
     if (o.ma) {
-      ["ma200", "ma50"].forEach((k) => {
+      ["ma_slow", "ma_fast"].forEach((k) => {
         let d = "";
         data.forEach((c) => { if (c[k] !== null && c[k] !== undefined) d += (d ? " L" : "M") + X((c.a + c.b) / 2).toFixed(1) + " " + y(c[k]); });
         if (d) el("path", { d, fill: "none", stroke: MA_COLOURS[k], "stroke-width": 1.25, "vector-effect": "non-scaling-stroke", opacity: 0.9 }, s);

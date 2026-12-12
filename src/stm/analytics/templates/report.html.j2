@@ -131,11 +131,13 @@ details summary{cursor:pointer;color:var(--accent);margin-top:6px}
     {% if s.meta.config.instrument in ('cfd', 'fx') %}<tr><td>Instrument</td><td class="n">{{ s.meta.config.instrument|upper }}</td><td>Margin calls</td><td class="n">{{ d.margin_calls|num(0) }}</td></tr>{% endif %}
     {% if s.shadow.trades %}<tr><td>Shadow shorts (short selling off)</td><td class="n">{{ s.shadow.trades }}</td><td>Shadow P&amp;L / avg R</td><td class="n">{{ s.shadow.pnl|money }} · {{ s.shadow.avg_r|r }}</td></tr>{% endif %}
   </table></section>
+  {% if not (s.market and s.market.regimes and s.market.regimes.too_short) %}
   <section class="card"><h2>Trades by stock regime</h2><table>
     <thead><tr><th>Regime</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg R</th><th class="n">P&amp;L</th></tr></thead>
     {% for g in d.by_true_regime %}<tr><td><i class="sq" style="background:{{ REGIME_COLOURS.get(g.key, '#3f3f46') }}"></i> {{ g.key|capitalize }}</td><td class="n">{{ g.trades }}</td><td class="n">{{ g.win_rate_pct|upct(0) }}</td><td class="n {{ g.avg_r|sign }}">{{ g.avg_r|r }}</td><td class="n {{ g.pnl|sign }}">{{ g.pnl|money }}</td></tr>{% else %}<tr><td class="muted" colspan="5">No trades.</td></tr>{% endfor %}
   </table>
   </section>
+  {% endif %}
 </div>
 
 <section class="card"><h2>Monthly returns</h2><div class="scroll"><table>

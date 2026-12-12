@@ -26,13 +26,13 @@ separately as `state`; these labels describe what the price actually did.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
 
 BULL, BEAR, RANGE, CRASH = "bull", "bear", "range", "crash"
-VERSION = 9   # bump when the rules change: saved markets are relabelled when opened
+VERSION = 10  # bump when the rules change: saved markets are relabelled when opened
 TRUE_REGIMES: tuple[str, ...] = (BULL, RANGE, BEAR, CRASH)
 # labels written by 1.3.0 (correction / rally) read as what they are now: pauses = range
 DIRECTION = {BULL: BULL, RANGE: RANGE, BEAR: BEAR, CRASH: CRASH, "correction": RANGE, "rally": RANGE}
@@ -69,6 +69,27 @@ class Rules:
 
 
 RULES = Rules()
+MIN_REGIME_DAYS = 60    # below this the regime rules mean nothing: everything is range
+FULL_DAYS = 400         # from this the rules are used as written
+
+
+def scaled_rules(days: int, rules: Rules = RULES) -> Rules | None:
+    """Rules with the day-length lookbacks shrunk for a short history (None below MIN_REGIME_DAYS).
+    ADX / RSI lengths, crash windows and all % thresholds stay (they are physical time / size)."""
+    if days < MIN_REGIME_DAYS:
+        return None
+    if days >= FULL_DAYS:
+        return rules
+    s = days / FULL_DAYS
+
+    def sc(x, floor):
+        return max(floor, round(x * s))
+
+    fast = sc(rules.fast_ma, 5)
+    return replace(rules, fast_ma=fast, slow_ma=sc(rules.slow_ma, 20), fast_slope_days=sc(rules.fast_slope_days, 3),
+                   slow_slope_days=sc(rules.slow_slope_days, 5), peak_days=sc(rules.peak_days, 20),
+                   step_days=sc(rules.step_days, 5), volume_len=sc(rules.volume_len, 10),
+                   warmup_days=max(fast, round(rules.warmup_days * s)), min_days=sc(rules.min_days, 3))
 
 
 # ---------------------------------------------------------------- helpers
@@ -354,6 +375,9 @@ def label_days(o, h, lo, c, v=None, rules: Rules = RULES) -> np.ndarray:
     n = len(c)
     if n == 0:
         return np.zeros(0, dtype=object)
+    rules = scaled_rules(n, rules)
+    if rules is None:
+        return np.full(n, RANGE, dtype=object)
     k = vol_scale(c, rules)
     ft = features(o, h, lo, c, v, rules, k, strict=False)
     lab = classify(ft)
@@ -402,6 +426,15 @@ def label_bars(bars: pd.DataFrame, rules: Rules = RULES) -> np.ndarray:
     return lab[codes]
 
 
+def symbol_quality(bars: pd.DataFrame, forex: bool, days_per_year: float) -> tuple[np.ndarray, dict]:
+    """(true label per bar, {"regimes": summary, "realism": checks on daily closes}); forex is all range."""
+    from stm.generator import stylized
+
+    lab = np.full(len(bars), RANGE, dtype=object) if forex else label_bars(bars)
+    daily = daily_closes(bars["timestamp"], bars["close"])[1]
+    return lab, {"regimes": summary(bars["timestamp"], lab), "realism": stylized.realism_checks(daily, days_per_year)}
+
+
 def summary(timestamps, labels) -> dict:
     """Share of bars, number of episodes and mean episode length in trading days per label."""
     codes, _ = daily_closes(timestamps, np.zeros(len(labels)))
@@ -414,6 +447,9 @@ def summary(timestamps, labels) -> dict:
         out[g] = {"share": float((lab == g).mean()) if len(lab) else 0.0, "episodes": len(runs),
                   "mean_len_days": float(np.mean([e - s for s, e in runs])) if runs else 0.0}
     out["days"] = nd
+    out["too_short"] = nd < MIN_REGIME_DAYS
+    sr = scaled_rules(nd)
+    out["windows"] = {"fast": sr.fast_ma, "slow": sr.slow_ma} if sr else None
     return out
 
 
@@ -421,6 +457,8 @@ def table(regimes: dict | None) -> list[dict]:
     """Rows {name, share, episodes, length, unit} from a regime summary in either format:
     labels.summary() (episodes, mean_len_days) or the pre-1.2 hidden-state one (visits, mean_len_bars)."""
     rows = []
+    if (regimes or {}).get("too_short"):
+        return rows
     for name in TRUE_REGIMES:
         r = (regimes or {}).get(name)
         if not isinstance(r, dict):
